@@ -1,8 +1,12 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Search, MapPin, Calendar, Users, Trophy, ChevronRight, Filter, X, DollarSign, Phone, Mail, Upload, Bell, MessageCircle, LogOut, Menu, Play, Edit2, Camera, Star, Send, User, Briefcase, Check, Heart, Trash2, Bookmark, Plus, HelpCircle, Target, Eye, Sparkles, ChevronDown } from 'lucide-react';
 import { Logo, LogoDark } from './Logo';
-import { US_STATES, POSITIONS, BBALL_IMAGES, HERO_IMAGE, FALLBACK_IMAGE, OPPORTUNITIES as SEED_OPPS, SEED_REVIEWS, SEED_MESSAGES, MOCK_USERS, FAQ } from './data';
+import { US_STATES, POSITIONS, BBALL_IMAGES, HERO_IMAGE, FALLBACK_IMAGE, OPPORTUNITIES as SEED_OPPS, SEED_REVIEWS, SEED_MESSAGES, MOCK_USERS, FAQ, AUTO_REPLIES } from './data';
 import type { Opportunity, Review, Message, MockUser } from './data';
+
+type AssistantCoach = { id: string; name: string; email: string; phone: string };
+type GameEntry = { id: string; date: string; opponent: string; location: string };
+type PracticeEntry = { id: string; day: string; time: string; location: string };
 
 type PlayerForm = {
   name: string; email: string; phone: string; state: string; city: string;
@@ -37,7 +41,11 @@ const STAT_LABELS: Record<keyof PlayerStats, string> = {
 };
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<Tab>('home');
+  const [activeTab, setActiveTabRaw] = useState<Tab>('home');
+  const [previousTab, setPreviousTab] = useState<Tab>('home');
+  const setActiveTab = (t: Tab) => {
+    setActiveTabRaw((prev) => { if (prev !== t) setPreviousTab(prev); return t; });
+  };
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedState, setSelectedState] = useState('all');
   const [selectedCity, setSelectedCity] = useState('all');
@@ -80,13 +88,28 @@ export default function App() {
     { id: 'n3', title: 'Tournament alert', body: 'National Summer Showcase registration closes soon.', date: '1d ago', read: true },
   ]);
 
-  const [openMessage, setOpenMessage] = useState<Message | null>(null);
+  const [openThreadId, setOpenThreadId] = useState<string | null>(null);
   const [composing, setComposing] = useState(false);
   const [composeRecipient, setComposeRecipient] = useState<MockUser | null>(null);
   const [composeQuery, setComposeQuery] = useState('');
   const [composeSubject, setComposeSubject] = useState('');
   const [composeBody, setComposeBody] = useState('');
   const [replyText, setReplyText] = useState('');
+
+  // Coach team state
+  const [assistantCoaches, setAssistantCoaches] = useState<AssistantCoach[]>([
+    { id: 'a1', name: 'Coach Travis Reed', email: 'travis@team.com', phone: '555-100-2001' },
+  ]);
+  const [teamLocation, setTeamLocation] = useState('Memorial Recreation Center, 1200 Court St');
+  const [upcomingGames, setUpcomingGames] = useState<GameEntry[]>([
+    { id: 'g1', date: 'May 18, 7:00 PM', opponent: 'Carolina Catalysts 16U', location: 'Home — Memorial Rec Center' },
+    { id: 'g2', date: 'May 25, 6:30 PM', opponent: 'Lone Star Selects', location: 'Away — Riverside Gym' },
+  ]);
+  const [practiceSchedule, setPracticeSchedule] = useState<PracticeEntry[]>([
+    { id: 'pr1', day: 'Tuesday', time: '6:30–8:30 PM', location: 'Memorial Rec Center, Court 2' },
+    { id: 'pr2', day: 'Thursday', time: '6:30–8:30 PM', location: 'Memorial Rec Center, Court 2' },
+    { id: 'pr3', day: 'Saturday', time: '9:00–11:00 AM', location: 'Memorial Rec Center, Court 1' },
+  ]);
 
   const [newReviewRating, setNewReviewRating] = useState(5);
   const [newReviewText, setNewReviewText] = useState('');
@@ -179,26 +202,68 @@ export default function App() {
     setNewReviewText(''); setNewReviewRating(5);
   };
 
-  const sendReply = () => {
-    if (!openMessage || !replyText.trim()) return;
-    setReplyText(''); setOpenMessage(null);
-    setMessages(messages.map(m => m.id === openMessage.id ? { ...m, read: true } : m));
+  // Auto-reply scheduler — picks a random stock reply from the other party
+  const scheduleAutoReply = (threadId: string, otherUserId: string, otherName: string) => {
+    setTimeout(() => {
+      const body = AUTO_REPLIES[Math.floor(Math.random() * AUTO_REPLIES.length)];
+      const reply: Message = {
+        id: `m${Date.now()}-r`,
+        threadId,
+        fromUserId: otherUserId, fromName: otherName,
+        toUserId: 'me', toName: 'You',
+        subject: '', body,
+        date: 'Just now', read: true, liked: false,
+      };
+      setMessages((prev) => [...prev, reply]);
+    }, 1400 + Math.random() * 800);
   };
-  const deleteMessage = (id: string) => { setMessages(messages.filter(m => m.id !== id)); if (openMessage?.id === id) setOpenMessage(null); };
+
+  const sendReply = () => {
+    if (!openThreadId || !replyText.trim()) return;
+    const thread = messages.filter(m => m.threadId === openThreadId);
+    if (thread.length === 0) return;
+    // Determine the other party from existing thread messages
+    const lastFromOther = [...thread].reverse().find(m => m.fromUserId !== 'me');
+    const lastToOther = [...thread].reverse().find(m => m.toUserId !== 'me');
+    const otherUserId = lastFromOther?.fromUserId || lastToOther?.toUserId || 'unknown';
+    const otherName = lastFromOther?.fromName || lastToOther?.toName || 'User';
+    const subject = thread[0].subject || '';
+    const myMsg: Message = {
+      id: `m${Date.now()}`,
+      threadId: openThreadId,
+      fromUserId: 'me', fromName: currentName || 'You',
+      toUserId: otherUserId, toName: otherName,
+      subject, body: replyText.trim(),
+      date: 'Just now', read: true, liked: false,
+    };
+    setMessages([...messages, myMsg]);
+    setReplyText('');
+    scheduleAutoReply(openThreadId, otherUserId, otherName);
+  };
+  const deleteThread = (threadId: string) => {
+    setMessages(messages.filter(m => m.threadId !== threadId));
+    if (openThreadId === threadId) setOpenThreadId(null);
+  };
   const toggleLikeMessage = (id: string) => setMessages(messages.map(m => m.id === id ? { ...m, liked: !m.liked } : m));
-  const markRead = (id: string) => setMessages(messages.map(m => m.id === id ? { ...m, read: true } : m));
+  const markThreadRead = (threadId: string) => setMessages(messages.map(m => m.threadId === threadId ? { ...m, read: true } : m));
 
   const sendNewMessage = () => {
     if (!composeRecipient || !composeBody.trim() || !composeSubject.trim()) return;
+    const threadId = `t${Date.now()}`;
     const msg: Message = {
       id: `m${Date.now()}`,
+      threadId,
       fromUserId: 'me', fromName: currentName || 'You',
       toUserId: composeRecipient.id, toName: composeRecipient.name,
       subject: composeSubject.trim(), body: composeBody.trim(),
       date: 'Just now', read: true, liked: false,
     };
-    setMessages([msg, ...messages]);
+    setMessages([...messages, msg]);
+    const otherId = composeRecipient.id;
+    const otherName = composeRecipient.name;
     setComposing(false); setComposeRecipient(null); setComposeQuery(''); setComposeSubject(''); setComposeBody('');
+    setOpenThreadId(threadId);
+    scheduleAutoReply(threadId, otherId, otherName);
   };
 
   const submitProgram = (e: React.FormEvent) => {
@@ -243,7 +308,7 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setSelectedCamp(null); setShowNotifications(false); setOpenMessage(null);
+        setSelectedCamp(null); setShowNotifications(false); setOpenThreadId(null);
         setComposing(false); setMobileMenuOpen(false);
       }
     };
@@ -252,9 +317,9 @@ export default function App() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#fafaf7] font-sans text-[#0c1729]">
+    <div className="min-h-screen bg-[#fafaf7] font-sans text-[#2a0a14]">
       {/* NAV */}
-      <nav className="bg-[#0c1729] border-b border-black/20 sticky top-0 z-40 text-white shadow-lg">
+      <nav className="bg-[#2a0a14] border-b border-black/20 sticky top-0 z-40 text-white shadow-lg">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center gap-8">
@@ -358,7 +423,7 @@ export default function App() {
           selectedCategory={selectedCategory} setSelectedCategory={setSelectedCategory}
           showFilters={showFilters} setShowFilters={setShowFilters}
           filteredOpportunities={filteredOpportunities}
-          onSelect={(p) => setSelectedCamp(p)}
+          onSelect={(p: Opportunity) => setSelectedCamp(p)}
           savedIds={savedIds} toggleSaved={toggleSaved}
         />
       )}
@@ -390,11 +455,15 @@ export default function App() {
           playerFilm={playerFilm} setPlayerFilm={setPlayerFilm}
           savedIds={savedIds} toggleSaved={toggleSaved} allPrograms={allPrograms}
           userPrograms={userPrograms} onAddProgram={() => setActiveTab('add-program')}
-          onSelectProgram={(p) => setSelectedCamp(p)}
+          onSelectProgram={(p: Opportunity) => setSelectedCamp(p)}
           onMessages={() => setActiveTab('messages')}
           unreadMessages={unreadMessages}
           onLogout={() => { setPlayerProfile(null); setCoachProfile(null); setDirectorProfile(null); setProfilePicture(null); setActiveTab('home'); }}
-          onMessagePlayer={(p) => { setComposeRecipient(p); setComposing(true); setActiveTab('messages'); }}
+          onMessagePlayer={(p: MockUser) => { setComposeRecipient(p); setComposing(true); setActiveTab('messages'); }}
+          assistantCoaches={assistantCoaches} setAssistantCoaches={setAssistantCoaches}
+          teamLocation={teamLocation} setTeamLocation={setTeamLocation}
+          upcomingGames={upcomingGames} setUpcomingGames={setUpcomingGames}
+          practiceSchedule={practiceSchedule} setPracticeSchedule={setPracticeSchedule}
         />
       )}
 
@@ -402,8 +471,9 @@ export default function App() {
       {activeTab === 'messages' && isLoggedIn && (
         <MessageCenter
           messages={messages}
-          openMessage={openMessage} setOpenMessage={(m) => { setOpenMessage(m); if (m) markRead(m.id); }}
-          onLike={toggleLikeMessage} onDelete={deleteMessage}
+          openThreadId={openThreadId}
+          setOpenThreadId={(tid: string | null) => { setOpenThreadId(tid); if (tid) markThreadRead(tid); }}
+          onLike={toggleLikeMessage} onDelete={deleteThread}
           replyText={replyText} setReplyText={setReplyText} sendReply={sendReply}
           composing={composing} setComposing={setComposing}
           composeRecipient={composeRecipient} setComposeRecipient={setComposeRecipient}
@@ -411,6 +481,8 @@ export default function App() {
           composeSubject={composeSubject} setComposeSubject={setComposeSubject}
           composeBody={composeBody} setComposeBody={setComposeBody}
           sendNewMessage={sendNewMessage}
+          onBack={() => setActiveTab(previousTab && previousTab !== 'messages' ? previousTab : 'dashboard')}
+          previousTab={previousTab}
         />
       )}
 
@@ -439,7 +511,7 @@ export default function App() {
       )}
 
       {/* FOOTER */}
-      <footer className="bg-[#0c1729] text-white py-12 mt-12">
+      <footer className="bg-[#2a0a14] text-white py-12 mt-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-8 mb-8">
             <div className="sm:col-span-2">
@@ -477,10 +549,10 @@ export default function App() {
 function Home({ setActiveTab, searchQuery, setSearchQuery, selectedCategory, setSelectedCategory, programs, onSelect, savedIds, toggleSaved }: { setActiveTab: (t: Tab) => void; searchQuery: string; setSearchQuery: (s: string) => void; selectedCategory: 'camps' | 'tournament' | 'team'; setSelectedCategory: (c: 'camps' | 'tournament' | 'team') => void; programs: Opportunity[]; onSelect: (p: Opportunity) => void; savedIds: number[]; toggleSaved: (id: number) => void }) {
   return (
     <>
-      <div className="relative bg-[#0c1729] text-white overflow-hidden">
+      <div className="relative bg-[#2a0a14] text-white overflow-hidden">
         <div className="absolute inset-0">
           <ImgWithFallback src={HERO_IMAGE} alt="" className="w-full h-full object-cover opacity-25" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0c1729] via-[#0c1729]/95 to-[#0c1729]/40"></div>
+          <div className="absolute inset-0 bg-gradient-to-r from-[#2a0a14] via-[#2a0a14]/95 to-[#2a0a14]/40"></div>
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_85%_50%,rgba(255,107,26,0.18),transparent_60%)]"></div>
         </div>
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-32">
@@ -517,7 +589,7 @@ function Home({ setActiveTab, searchQuery, setSearchQuery, selectedCategory, set
 
         <div className="flex gap-2 mb-8 overflow-x-auto pb-2">
           {(['camps', 'tournament', 'team'] as const).map(cat => (
-            <button key={cat} onClick={() => setSelectedCategory(cat)} className={`px-5 py-2.5 rounded-full text-sm font-bold uppercase tracking-wide whitespace-nowrap transition ${selectedCategory === cat ? 'bg-[#0c1729] text-white shadow-lg' : 'bg-white text-gray-700 border border-gray-200 hover:border-orange-400'}`}>
+            <button key={cat} onClick={() => setSelectedCategory(cat)} className={`px-5 py-2.5 rounded-full text-sm font-bold uppercase tracking-wide whitespace-nowrap transition ${selectedCategory === cat ? 'bg-[#2a0a14] text-white shadow-lg' : 'bg-white text-gray-700 border border-gray-200 hover:border-orange-400'}`}>
               {cat === 'tournament' ? 'Tournaments' : cat === 'team' ? 'Teams' : 'Camps'}
             </button>
           ))}
@@ -542,7 +614,7 @@ function Home({ setActiveTab, searchQuery, setSearchQuery, selectedCategory, set
         </div>
       </div>
 
-      <div className="bg-gradient-to-br from-[#0c1729] via-[#1a2540] to-[#0c1729] py-16 relative overflow-hidden">
+      <div className="bg-gradient-to-br from-[#2a0a14] via-[#4a1825] to-[#2a0a14] py-16 relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_50%,rgba(255,107,26,0.15),transparent_50%)]"></div>
         <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <p className="text-orange-400 font-bold uppercase tracking-[0.3em] text-xs mb-3">Our Motto</p>
@@ -573,7 +645,7 @@ function FindPage(props: any) {
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
               <input type="text" placeholder="Search programs..." value={searchQuery} onChange={(e: any) => setSearchQuery(e.target.value)} className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl text-gray-900 placeholder-gray-500 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition" />
             </div>
-            <button onClick={() => setShowFilters(!showFilters)} className="px-5 py-3 bg-[#0c1729] text-white text-sm font-bold uppercase tracking-wide rounded-xl hover:bg-[#1a2540] transition flex items-center gap-2 whitespace-nowrap"><Filter className="w-4 h-4" /> Filters</button>
+            <button onClick={() => setShowFilters(!showFilters)} className="px-5 py-3 bg-[#2a0a14] text-white text-sm font-bold uppercase tracking-wide rounded-xl hover:bg-[#4a1825] transition flex items-center gap-2 whitespace-nowrap"><Filter className="w-4 h-4" /> Filters</button>
           </div>
           <div className="flex gap-2 overflow-x-auto pb-1">
             {(['camps', 'tournament', 'team'] as const).map(cat => (
@@ -619,7 +691,7 @@ function FindPage(props: any) {
 function VisionPage({ setActiveTab }: { setActiveTab: (t: Tab) => void }) {
   return (
     <div className="bg-white">
-      <div className="bg-gradient-to-br from-[#0c1729] via-[#1a2540] to-[#0c1729] text-white relative overflow-hidden">
+      <div className="bg-gradient-to-br from-[#2a0a14] via-[#4a1825] to-[#2a0a14] text-white relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_30%,rgba(255,107,26,0.2),transparent_55%)]"></div>
         <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 text-center">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-orange-500/15 text-orange-300 text-xs font-bold uppercase tracking-widest rounded-full border border-orange-500/30 mb-6"><Eye className="w-3.5 h-3.5" /> Our Vision</div>
@@ -635,7 +707,7 @@ function VisionPage({ setActiveTab }: { setActiveTab: (t: Tab) => void }) {
           <VisionCard icon={<Users className="w-7 h-7 text-white" />} title="For Directors" subtitle="Fill the gym. Grow the brand." points={['List your camp, tournament, or league', 'Reach families in every state', 'Manage registrations through one inbox', 'Get reviews that build long-term credibility']} />
         </div>
 
-        <div className="mt-16 bg-[#0c1729] rounded-2xl p-8 sm:p-12 text-white text-center relative overflow-hidden">
+        <div className="mt-16 bg-[#2a0a14] rounded-2xl p-8 sm:p-12 text-white text-center relative overflow-hidden">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(255,107,26,0.25),transparent_50%)]"></div>
           <div className="relative">
             <h2 className="text-3xl sm:text-4xl font-black mb-4 tracking-tight">One Platform. One Summer. One Goal.</h2>
@@ -791,8 +863,12 @@ function DashboardPage(props: any) {
     playerFilm, setPlayerFilm,
     savedIds, toggleSaved, allPrograms, userPrograms, onAddProgram,
     onSelectProgram, onMessages, unreadMessages, onLogout, onMessagePlayer,
+    assistantCoaches, setAssistantCoaches,
+    teamLocation, setTeamLocation,
+    upcomingGames, setUpcomingGames,
+    practiceSchedule, setPracticeSchedule,
   } = props;
-  const [section, setSection] = useState<'overview' | 'saved' | 'find-players' | 'my-programs'>('overview');
+  const [section, setSection] = useState<'overview' | 'saved' | 'find-players' | 'my-programs' | 'team'>('overview');
   const subtitle = currentRole === 'player' ? `${playerProfile.position} • ${playerProfile.age} yrs` : currentRole === 'coach' ? `${coachProfile.team}` : `${directorProfile.organization}`;
   const savedPrograms = allPrograms.filter((p: Opportunity) => savedIds.includes(p.id));
 
@@ -803,7 +879,7 @@ function DashboardPage(props: any) {
           <div className="bg-white border border-gray-200 rounded-2xl p-5 sticky top-20">
             <div className="relative w-24 h-24 mx-auto mb-4">
               {profilePicture ? <img src={profilePicture} alt="profile" className="w-24 h-24 rounded-full object-cover ring-4 ring-orange-500/20" /> : <div className="w-24 h-24 bg-gradient-to-br from-orange-400 to-orange-600 rounded-full flex items-center justify-center text-3xl font-black text-white ring-4 ring-orange-500/20">{currentName.charAt(0).toUpperCase()}</div>}
-              <label className="absolute bottom-0 right-0 w-8 h-8 bg-[#0c1729] hover:bg-[#1a2540] rounded-full flex items-center justify-center cursor-pointer border-2 border-white shadow"><Camera className="w-4 h-4 text-white" /><input type="file" accept="image/*" onChange={handleProfilePictureUpload} className="hidden" /></label>
+              <label className="absolute bottom-0 right-0 w-8 h-8 bg-[#2a0a14] hover:bg-[#4a1825] rounded-full flex items-center justify-center cursor-pointer border-2 border-white shadow"><Camera className="w-4 h-4 text-white" /><input type="file" accept="image/*" onChange={handleProfilePictureUpload} className="hidden" /></label>
             </div>
             <h3 className="text-lg font-black text-center mb-1 tracking-tight">{currentName}</h3>
             <p className="text-xs text-gray-600 text-center mb-1 uppercase tracking-wide font-bold text-orange-600">{currentRole}</p>
@@ -813,6 +889,7 @@ function DashboardPage(props: any) {
             <div className="space-y-1 border-t border-gray-200 pt-4">
               <DashLink active={section === 'overview'} onClick={() => setSection('overview')} icon={<User className="w-4 h-4" />} label="Profile" />
               <DashLink active={section === 'saved'} onClick={() => setSection('saved')} icon={<Bookmark className="w-4 h-4" />} label="Saved" badge={savedIds.length} />
+              {currentRole === 'coach' && <DashLink active={section === 'team'} onClick={() => setSection('team')} icon={<Users className="w-4 h-4" />} label="My Team" />}
               {currentRole === 'coach' && <DashLink active={section === 'find-players'} onClick={() => setSection('find-players')} icon={<Search className="w-4 h-4" />} label="Find Players" />}
               {currentRole === 'director' && <DashLink active={section === 'my-programs'} onClick={() => setSection('my-programs')} icon={<Trophy className="w-4 h-4" />} label="My Programs" badge={userPrograms.length} />}
               <button onClick={onMessages} className="w-full flex items-center justify-between px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg transition">
@@ -995,6 +1072,16 @@ function DashboardPage(props: any) {
               )}
             </Card>
           )}
+
+          {section === 'team' && currentRole === 'coach' && (
+            <CoachTeamSection
+              teamName={coachProfile?.team || 'My Team'}
+              assistantCoaches={assistantCoaches} setAssistantCoaches={setAssistantCoaches}
+              teamLocation={teamLocation} setTeamLocation={setTeamLocation}
+              upcomingGames={upcomingGames} setUpcomingGames={setUpcomingGames}
+              practiceSchedule={practiceSchedule} setPracticeSchedule={setPracticeSchedule}
+            />
+          )}
         </div>
       </div>
     </div>
@@ -1041,47 +1128,77 @@ function FindPlayersSection({ onMessage }: { onMessage: (p: MockUser) => void })
   );
 }
 
-/* ============================== MESSAGE CENTER ============================== */
+/* ============================== MESSAGE CENTER (iMessage-style) ============================== */
 function MessageCenter(props: any) {
-  const { messages, openMessage, setOpenMessage, onLike, onDelete, replyText, setReplyText, sendReply, composing, setComposing, composeRecipient, setComposeRecipient, composeQuery, setComposeQuery, composeSubject, setComposeSubject, composeBody, setComposeBody, sendNewMessage } = props;
+  const { messages, openThreadId, setOpenThreadId, onLike, onDelete, replyText, setReplyText, sendReply, composing, setComposing, composeRecipient, setComposeRecipient, composeQuery, setComposeQuery, composeSubject, setComposeSubject, composeBody, setComposeBody, sendNewMessage, onBack } = props;
   const matches = composeQuery.trim() === '' ? [] : MOCK_USERS.filter(u => u.name.toLowerCase().includes(composeQuery.toLowerCase()) || u.city.toLowerCase().includes(composeQuery.toLowerCase())).slice(0, 8);
+
+  // Group messages into threads keyed by threadId
+  const threads = useMemo(() => {
+    const map = new Map<string, Message[]>();
+    (messages as Message[]).forEach((m) => {
+      const arr = map.get(m.threadId) || [];
+      arr.push(m);
+      map.set(m.threadId, arr);
+    });
+    const list = Array.from(map.entries()).map(([tid, msgs]) => {
+      const last = msgs[msgs.length - 1];
+      const first = msgs[0];
+      const otherName = last.fromUserId === 'me' ? last.toName : last.fromName;
+      const unread = msgs.some(m => !m.read && m.fromUserId !== 'me');
+      return { threadId: tid, msgs, last, first, otherName, unread };
+    });
+    return list;
+  }, [messages]);
+
+  const activeThread = threads.find(t => t.threadId === openThreadId);
+
+  // Auto-scroll the chat pane when new messages arrive
+  const chatRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
+  }, [activeThread?.msgs.length, openThreadId]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
         <div className="flex items-center justify-between p-5 border-b border-gray-200 bg-gray-50">
-          <h1 className="text-2xl font-black tracking-tight">Message Center</h1>
-          <button onClick={() => { setComposing(true); setComposeRecipient(null); }} className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold uppercase tracking-wide rounded-lg flex items-center gap-2 shadow-md shadow-orange-500/20"><Plus className="w-4 h-4" /> New Message</button>
+          <div className="flex items-center gap-3">
+            <button onClick={onBack} className="px-3 py-2 bg-white border border-gray-300 hover:bg-gray-100 text-sm font-bold uppercase tracking-wide rounded-lg flex items-center gap-1.5"><ChevronRight className="w-4 h-4 rotate-180" /> Back</button>
+            <h1 className="text-2xl font-black tracking-tight">Message Center</h1>
+          </div>
+          <button onClick={() => { setComposing(true); setComposeRecipient(null); setOpenThreadId(null); }} className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold uppercase tracking-wide rounded-lg flex items-center gap-2 shadow-md shadow-orange-500/20"><Plus className="w-4 h-4" /> New Message</button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 min-h-[500px]">
-          {/* LIST */}
-          <div className="md:col-span-1 border-r border-gray-200 max-h-[600px] overflow-y-auto">
-            {messages.length === 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-3 min-h-[560px]">
+          {/* THREAD LIST */}
+          <div className="md:col-span-1 border-r border-gray-200 max-h-[640px] overflow-y-auto">
+            {threads.length === 0 ? (
               <div className="p-8 text-center text-gray-500">
                 <MessageCircle className="w-10 h-10 text-gray-300 mx-auto mb-2" />
                 <p className="text-sm">No messages yet</p>
               </div>
-            ) : messages.map((m: Message) => (
-              <button key={m.id} onClick={() => setOpenMessage(m)} className={`w-full text-left p-4 border-b border-gray-100 hover:bg-gray-50 transition ${openMessage?.id === m.id ? 'bg-orange-50' : ''} ${!m.read ? 'border-l-4 border-l-orange-500' : ''}`}>
-                <div className="flex items-start justify-between gap-2 mb-1">
-                  <h4 className="text-sm font-bold truncate">{m.fromUserId === 'me' ? `To: ${m.toName}` : m.fromName}</h4>
-                  <span className="text-xs text-gray-400 flex-shrink-0">{m.date}</span>
-                </div>
-                <p className="text-xs font-semibold text-gray-700 mb-1 truncate">{m.subject}</p>
-                <p className="text-xs text-gray-500 truncate">{m.body}</p>
-                <div className="flex items-center gap-2 mt-2">
-                  {m.liked && <Heart className="w-3 h-3 fill-red-500 text-red-500" />}
-                  {!m.read && <span className="text-[10px] font-bold text-orange-600 uppercase">New</span>}
+            ) : threads.map((t) => (
+              <button key={t.threadId} onClick={() => { setOpenThreadId(t.threadId); setComposing(false); }} className={`w-full text-left p-4 border-b border-gray-100 hover:bg-gray-50 transition ${openThreadId === t.threadId ? 'bg-orange-50' : ''} ${t.unread ? 'border-l-4 border-l-orange-500' : ''}`}>
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 bg-gradient-to-br from-orange-400 to-orange-600 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0">{t.otherName.charAt(0)}</div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-2 mb-0.5">
+                      <h4 className="text-sm font-bold truncate">{t.otherName}</h4>
+                      <span className="text-xs text-gray-400 flex-shrink-0">{t.last.date}</span>
+                    </div>
+                    <p className="text-xs text-gray-500 truncate">{t.last.fromUserId === 'me' ? 'You: ' : ''}{t.last.body}</p>
+                    {t.unread && <span className="text-[10px] font-bold text-orange-600 uppercase">New</span>}
+                  </div>
                 </div>
               </button>
             ))}
           </div>
 
           {/* DETAIL / COMPOSE */}
-          <div className="md:col-span-2 p-6">
+          <div className="md:col-span-2 flex flex-col">
             {composing ? (
-              <div>
+              <div className="p-6">
                 <div className="flex items-center justify-between mb-5">
                   <h2 className="text-xl font-black tracking-tight">New Message</h2>
                   <button onClick={() => setComposing(false)} className="p-1.5 hover:bg-gray-100 rounded-lg"><X className="w-5 h-5" /></button>
@@ -1129,34 +1246,53 @@ function MessageCenter(props: any) {
                   </div>
                 )}
               </div>
-            ) : openMessage ? (
-              <div>
-                <div className="flex items-start justify-between mb-4">
-                  <div>
-                    <p className="text-xs text-gray-500 uppercase tracking-wide font-bold mb-1">{openMessage.fromUserId === 'me' ? 'Sent to' : 'From'}</p>
-                    <h3 className="text-xl font-black tracking-tight">{openMessage.fromUserId === 'me' ? openMessage.toName : openMessage.fromName}</h3>
-                    <p className="text-sm text-gray-600 mt-1">{openMessage.subject}</p>
-                    <p className="text-xs text-gray-400 mt-1">{openMessage.date}</p>
+            ) : activeThread ? (
+              <>
+                {/* Conversation header */}
+                <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-white">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-gradient-to-br from-orange-400 to-orange-600 rounded-full flex items-center justify-center text-white font-bold">{activeThread.otherName.charAt(0)}</div>
+                    <div>
+                      <h3 className="text-base font-black tracking-tight">{activeThread.otherName}</h3>
+                      {activeThread.first.subject && <p className="text-xs text-gray-500">{activeThread.first.subject}</p>}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1">
-                    <button onClick={() => onLike(openMessage.id)} className="p-2 hover:bg-gray-100 rounded-lg" title="Like"><Heart className={`w-4 h-4 ${openMessage.liked ? 'fill-red-500 text-red-500' : 'text-gray-400'}`} /></button>
-                    <button onClick={() => onDelete(openMessage.id)} className="p-2 hover:bg-red-50 rounded-lg" title="Delete"><Trash2 className="w-4 h-4 text-gray-400 hover:text-red-600" /></button>
+                  <button onClick={() => onDelete(activeThread.threadId)} className="p-2 hover:bg-red-50 rounded-lg" title="Delete conversation"><Trash2 className="w-4 h-4 text-gray-400 hover:text-red-600" /></button>
+                </div>
+
+                {/* iMessage-style bubbles */}
+                <div ref={chatRef} className="flex-1 overflow-y-auto p-5 space-y-2 bg-gradient-to-b from-gray-50 to-white max-h-[460px]">
+                  {activeThread.msgs.map((m: Message) => {
+                    const mine = m.fromUserId === 'me';
+                    return (
+                      <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+                        <div className={`max-w-[75%] group`}>
+                          <div className={`relative px-4 py-2.5 rounded-2xl text-sm leading-relaxed shadow-sm ${mine ? 'bg-gradient-to-br from-orange-500 to-orange-600 text-white rounded-br-md' : 'bg-gray-200 text-gray-900 rounded-bl-md'}`}>
+                            {m.body}
+                            <button onClick={() => onLike(m.id)} className={`absolute -top-2 ${mine ? '-left-2' : '-right-2'} opacity-0 group-hover:opacity-100 transition bg-white border border-gray-200 rounded-full p-1 shadow-sm`} title="Like">
+                              <Heart className={`w-3 h-3 ${m.liked ? 'fill-red-500 text-red-500' : 'text-gray-400'}`} />
+                            </button>
+                          </div>
+                          <p className={`text-[10px] text-gray-400 mt-1 ${mine ? 'text-right' : 'text-left'}`}>{m.date}{m.liked ? ' • ♥' : ''}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Composer */}
+                <div className="border-t border-gray-200 p-3 bg-white">
+                  <div className="flex items-end gap-2">
+                    <textarea value={replyText} onChange={(e) => setReplyText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendReply(); } }} rows={1} placeholder="iMessage" className="flex-1 px-4 py-2.5 border border-gray-300 rounded-full text-sm focus:outline-none focus:border-orange-500 resize-none" />
+                    <button onClick={sendReply} disabled={!replyText.trim()} className="w-10 h-10 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-300 text-white rounded-full flex items-center justify-center flex-shrink-0"><Send className="w-4 h-4" /></button>
                   </div>
                 </div>
-                <div className="bg-gray-50 rounded-xl p-5 mb-5">
-                  <p className="text-gray-800 leading-relaxed text-sm">{openMessage.body}</p>
-                </div>
-                <div>
-                  <label className="block text-sm font-bold mb-2">Reply</label>
-                  <textarea value={replyText} onChange={(e) => setReplyText(e.target.value)} rows={4} placeholder="Type your reply..." className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:border-orange-500 mb-3" />
-                  <button onClick={sendReply} disabled={!replyText.trim()} className="px-6 py-2.5 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white text-sm font-bold uppercase tracking-wide rounded-lg flex items-center gap-2"><Send className="w-4 h-4" /> Send Reply</button>
-                </div>
-              </div>
+              </>
             ) : (
-              <div className="flex flex-col items-center justify-center h-full text-center py-12">
+              <div className="flex flex-col items-center justify-center h-full text-center py-12 px-6">
                 <MessageCircle className="w-16 h-16 text-gray-300 mb-4" />
-                <p className="font-bold text-gray-700 mb-1">Select a message</p>
-                <p className="text-sm text-gray-500">Or start a new conversation.</p>
+                <p className="font-bold text-gray-700 mb-1">Select a conversation</p>
+                <p className="text-sm text-gray-500">Or tap "New Message" to start one.</p>
               </div>
             )}
           </div>
@@ -1347,7 +1483,7 @@ function Stat({ value, label }: { value: string; label: string }) {
 function FeatureCard({ icon, title, body }: { icon: React.ReactNode; title: string; body: string }) {
   return <div className="text-center p-6"><div className="w-14 h-14 bg-orange-500 rounded-xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-orange-500/30">{icon}</div><h3 className="text-xl font-black mb-3 tracking-tight">{title}</h3><p className="text-gray-600">{body}</p></div>;
 }
-function Card({ title, children, action }: { title: string; children: React.ReactNode; action: React.ReactNode }) {
+function Card({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return <div className="bg-white border border-gray-200 rounded-2xl p-6"><div className="flex items-center justify-between mb-5"><h2 className="text-xl font-black tracking-tight">{title}</h2>{action}</div>{children}</div>;
 }
 function ProfileField({ label, value }: { label: string; value: string }) {
@@ -1424,5 +1560,151 @@ function ImgWithFallback({ src, alt, className }: { src: string; alt: string; cl
         }
       }}
     />
+  );
+}
+
+/* ============================== COACH TEAM SECTION ============================== */
+function CoachTeamSection(props: any) {
+  const { teamName, assistantCoaches, setAssistantCoaches, teamLocation, setTeamLocation, upcomingGames, setUpcomingGames, practiceSchedule, setPracticeSchedule } = props;
+
+  const [editingLocation, setEditingLocation] = useState(false);
+  const [locDraft, setLocDraft] = useState(teamLocation);
+
+  const [newAssistant, setNewAssistant] = useState({ name: '', email: '', phone: '' });
+  const addAssistant = () => {
+    if (!newAssistant.name.trim()) return;
+    setAssistantCoaches([...assistantCoaches, { id: `a${Date.now()}`, ...newAssistant }]);
+    setNewAssistant({ name: '', email: '', phone: '' });
+  };
+  const removeAssistant = (id: string) => setAssistantCoaches(assistantCoaches.filter((a: AssistantCoach) => a.id !== id));
+
+  const [newGame, setNewGame] = useState({ date: '', opponent: '', location: '' });
+  const addGame = () => {
+    if (!newGame.opponent.trim() || !newGame.date.trim()) return;
+    setUpcomingGames([...upcomingGames, { id: `g${Date.now()}`, ...newGame }]);
+    setNewGame({ date: '', opponent: '', location: '' });
+  };
+  const removeGame = (id: string) => setUpcomingGames(upcomingGames.filter((g: GameEntry) => g.id !== id));
+
+  const [newPractice, setNewPractice] = useState({ day: '', time: '', location: '' });
+  const addPractice = () => {
+    if (!newPractice.day.trim() || !newPractice.time.trim()) return;
+    setPracticeSchedule([...practiceSchedule, { id: `pr${Date.now()}`, ...newPractice }]);
+    setNewPractice({ day: '', time: '', location: '' });
+  };
+  const removePractice = (id: string) => setPracticeSchedule(practiceSchedule.filter((p: PracticeEntry) => p.id !== id));
+
+  return (
+    <>
+      <Card title={`${teamName}`}>
+        <div className="space-y-1">
+          <p className="text-xs uppercase tracking-wide font-bold text-gray-500">Home Court / Team Location</p>
+          {!editingLocation ? (
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-base font-semibold text-gray-800 flex items-center gap-2"><MapPin className="w-4 h-4 text-orange-500 flex-shrink-0" /> {teamLocation || '—'}</p>
+              <button onClick={() => { setLocDraft(teamLocation); setEditingLocation(true); }} className="flex items-center gap-1 px-3 py-1.5 text-sm font-bold text-orange-600 hover:bg-orange-50 rounded-lg flex-shrink-0"><Edit2 className="w-4 h-4" /> Edit</button>
+            </div>
+          ) : (
+            <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-end">
+              <div className="flex-1"><Input label="" value={locDraft} onChange={setLocDraft} placeholder="Gym name and address" /></div>
+              <div className="flex gap-2">
+                <button onClick={() => setEditingLocation(false)} className="px-3 py-2.5 text-sm font-bold text-gray-600 hover:bg-gray-100 rounded-lg">Cancel</button>
+                <button onClick={() => { setTeamLocation(locDraft); setEditingLocation(false); }} className="flex items-center gap-1 px-3 py-2.5 text-sm font-bold bg-orange-500 hover:bg-orange-600 text-white rounded-lg"><Check className="w-4 h-4" /> Save</button>
+              </div>
+            </div>
+          )}
+        </div>
+      </Card>
+
+      <Card title={`Assistant Coaches (${assistantCoaches.length})`}>
+        {assistantCoaches.length === 0 ? (
+          <p className="text-sm text-gray-500 text-center py-4">No assistants added yet.</p>
+        ) : (
+          <div className="space-y-2 mb-4">
+            {assistantCoaches.map((a: AssistantCoach) => (
+              <div key={a.id} className="flex items-center justify-between gap-3 p-3 bg-gray-50 rounded-xl border border-gray-200">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 bg-gradient-to-br from-orange-400 to-orange-600 rounded-full flex items-center justify-center text-white font-bold flex-shrink-0">{a.name.charAt(0)}</div>
+                  <div className="min-w-0">
+                    <p className="font-bold text-sm truncate">{a.name}</p>
+                    <p className="text-xs text-gray-600 truncate">{a.email}{a.phone ? ` • ${a.phone}` : ''}</p>
+                  </div>
+                </div>
+                <button onClick={() => removeAssistant(a.id)} className="p-2 hover:bg-red-50 rounded-lg flex-shrink-0" title="Remove"><Trash2 className="w-4 h-4 text-gray-400 hover:text-red-600" /></button>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="border-t border-gray-200 pt-4">
+          <p className="text-xs uppercase tracking-wide font-bold text-gray-500 mb-2">Add Assistant</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+            <Input label="Name" value={newAssistant.name} onChange={(v) => setNewAssistant({ ...newAssistant, name: v })} placeholder="Coach name" />
+            <Input label="Email" value={newAssistant.email} onChange={(v) => setNewAssistant({ ...newAssistant, email: v })} placeholder="email@team.com" />
+            <Input label="Phone" value={newAssistant.phone} onChange={(v) => setNewAssistant({ ...newAssistant, phone: v })} placeholder="555-555-1234" />
+          </div>
+          <button onClick={addAssistant} disabled={!newAssistant.name.trim()} className="px-4 py-2 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white text-sm font-bold uppercase tracking-wide rounded-lg flex items-center gap-2"><Plus className="w-4 h-4" /> Add Coach</button>
+        </div>
+      </Card>
+
+      <Card title={`Upcoming Games (${upcomingGames.length})`}>
+        {upcomingGames.length === 0 ? (
+          <p className="text-sm text-gray-500 text-center py-4">No games scheduled yet.</p>
+        ) : (
+          <div className="space-y-2 mb-4">
+            {upcomingGames.map((g: GameEntry) => (
+              <div key={g.id} className="flex items-center justify-between gap-3 p-3 bg-gray-50 rounded-xl border border-gray-200">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center flex-shrink-0"><Trophy className="w-5 h-5 text-orange-600" /></div>
+                  <div className="min-w-0">
+                    <p className="font-bold text-sm truncate">vs {g.opponent}</p>
+                    <p className="text-xs text-gray-600 truncate">{g.date}{g.location ? ` • ${g.location}` : ''}</p>
+                  </div>
+                </div>
+                <button onClick={() => removeGame(g.id)} className="p-2 hover:bg-red-50 rounded-lg flex-shrink-0" title="Remove"><Trash2 className="w-4 h-4 text-gray-400 hover:text-red-600" /></button>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="border-t border-gray-200 pt-4">
+          <p className="text-xs uppercase tracking-wide font-bold text-gray-500 mb-2">Add Game</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+            <Input label="Date / Time" value={newGame.date} onChange={(v) => setNewGame({ ...newGame, date: v })} placeholder="June 5, 7:00 PM" />
+            <Input label="Opponent" value={newGame.opponent} onChange={(v) => setNewGame({ ...newGame, opponent: v })} placeholder="Team name" />
+            <Input label="Location" value={newGame.location} onChange={(v) => setNewGame({ ...newGame, location: v })} placeholder="Home / Away — venue" />
+          </div>
+          <button onClick={addGame} disabled={!newGame.opponent.trim() || !newGame.date.trim()} className="px-4 py-2 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white text-sm font-bold uppercase tracking-wide rounded-lg flex items-center gap-2"><Plus className="w-4 h-4" /> Add Game</button>
+        </div>
+      </Card>
+
+      <Card title={`Practice Schedule (${practiceSchedule.length})`}>
+        {practiceSchedule.length === 0 ? (
+          <p className="text-sm text-gray-500 text-center py-4">No practices scheduled yet.</p>
+        ) : (
+          <div className="space-y-2 mb-4">
+            {practiceSchedule.map((p: PracticeEntry) => (
+              <div key={p.id} className="flex items-center justify-between gap-3 p-3 bg-gray-50 rounded-xl border border-gray-200">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center flex-shrink-0"><Calendar className="w-5 h-5 text-orange-600" /></div>
+                  <div className="min-w-0">
+                    <p className="font-bold text-sm truncate">{p.day} • {p.time}</p>
+                    <p className="text-xs text-gray-600 truncate">{p.location || '—'}</p>
+                  </div>
+                </div>
+                <button onClick={() => removePractice(p.id)} className="p-2 hover:bg-red-50 rounded-lg flex-shrink-0" title="Remove"><Trash2 className="w-4 h-4 text-gray-400 hover:text-red-600" /></button>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="border-t border-gray-200 pt-4">
+          <p className="text-xs uppercase tracking-wide font-bold text-gray-500 mb-2">Add Practice</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+            <Input label="Day" value={newPractice.day} onChange={(v) => setNewPractice({ ...newPractice, day: v })} placeholder="Tuesday" />
+            <Input label="Time" value={newPractice.time} onChange={(v) => setNewPractice({ ...newPractice, time: v })} placeholder="6:30–8:30 PM" />
+            <Input label="Location" value={newPractice.location} onChange={(v) => setNewPractice({ ...newPractice, location: v })} placeholder="Gym / court" />
+          </div>
+          <button onClick={addPractice} disabled={!newPractice.day.trim() || !newPractice.time.trim()} className="px-4 py-2 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white text-sm font-bold uppercase tracking-wide rounded-lg flex items-center gap-2"><Plus className="w-4 h-4" /> Add Practice</button>
+        </div>
+      </Card>
+    </>
   );
 }

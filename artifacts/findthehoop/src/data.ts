@@ -44,6 +44,7 @@ export type MockUser = {
 
 export type Message = {
   id: string;
+  threadId: string;
   fromUserId: string;
   fromName: string;
   toUserId: string;
@@ -103,6 +104,7 @@ export const US_STATES: { code: string; name: string; cities: string[] }[] = [
   { code: 'VT', name: 'Vermont', cities: ['Burlington', 'Montpelier', 'Rutland'] },
   { code: 'VA', name: 'Virginia', cities: ['Virginia Beach', 'Richmond', 'Norfolk', 'Arlington', 'Alexandria'] },
   { code: 'WA', name: 'Washington', cities: ['Seattle', 'Spokane', 'Tacoma', 'Bellevue'] },
+  { code: 'DC', name: 'Washington, DC', cities: ['Washington'] },
   { code: 'WV', name: 'West Virginia', cities: ['Charleston', 'Huntington', 'Morgantown'] },
   { code: 'WI', name: 'Wisconsin', cities: ['Milwaukee', 'Madison', 'Green Bay', 'Kenosha'] },
   { code: 'WY', name: 'Wyoming', cities: ['Cheyenne', 'Casper', 'Laramie'] },
@@ -121,11 +123,23 @@ export const BBALL_IMAGES = [
   'https://images.unsplash.com/photo-1608245449230-4ac19066d2d0?w=900&h=540&fit=crop&auto=format',
   'https://images.unsplash.com/photo-1505666287802-931dc83948e9?w=900&h=540&fit=crop&auto=format',
   'https://images.unsplash.com/photo-1494199505258-5f95387f933c?w=900&h=540&fit=crop&auto=format',
+  'https://images.unsplash.com/photo-1520975916090-3105956dac38?w=900&h=540&fit=crop&auto=format',
+  'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=900&h=540&fit=crop&auto=format',
+  'https://images.unsplash.com/photo-1546519638-68711109f54a?w=900&h=540&fit=crop&auto=format&sat=-100',
+  'https://images.unsplash.com/photo-1591491653056-4e0f5f78d23e?w=900&h=540&fit=crop&auto=format',
+  'https://images.unsplash.com/photo-1518605624861-f7b4e9b7e9b1?w=900&h=540&fit=crop&auto=format',
+  'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=900&h=540&fit=crop&auto=format',
+  'https://images.unsplash.com/photo-1546519638-68711109f54a?w=900&h=540&fit=crop&auto=format&blur=0',
+  'https://images.unsplash.com/photo-1564769625905-50e93615e769?w=900&h=540&fit=crop&auto=format',
+  'https://images.unsplash.com/photo-1567427018141-0584cfcbf1b8?w=900&h=540&fit=crop&auto=format',
+  'https://images.unsplash.com/photo-1518605648426-89cf2da90fd1?w=900&h=540&fit=crop&auto=format',
 ];
+
+export const BAY_AREA_BLAZE_IMAGE = 'https://images.unsplash.com/photo-1574623452334-1e0ac2b3ccb4?w=900&h=540&fit=crop&auto=format';
 
 export const HERO_IMAGE = 'https://images.unsplash.com/photo-1504450758481-7338eba7524a?w=1600&h=900&fit=crop&auto=format';
 
-export const FALLBACK_IMAGE = 'https://placehold.co/900x540/0c1729/ff7a1a?text=%F0%9F%8F%80+FindTheHoop&font=montserrat';
+export const FALLBACK_IMAGE = 'https://placehold.co/900x540/2a0a14/ff7a1a?text=%F0%9F%8F%80+FindTheHoop&font=montserrat';
 
 export const FAQ: { q: string; a: string }[] = [
   { q: 'How do I sign up?', a: 'Click "Sign Up" in the top right and choose your role: Player, Coach, or Camp / Tournament Director. Fill out the form and you are in.' },
@@ -198,10 +212,40 @@ const opps: Opportunity[] = [
   { id: 310, name: 'Sin City Sharks (Boys 16U)', organization: 'Vegas Hoops Co', instructor: 'Coach Tony Vega', contactNumber: '702-555-3011', contactEmail: 'team@vegashoops.com', campDetails: 'Las Vegas competitive team. Home base for nationally televised events.', state: 'NV', city: 'Las Vegas', startDate: 'April 1', endDate: 'August 15', duration: '4.5 months', price: '$900/season', level: 'Advanced', ageRanges: ['14-16'], description: 'Vegas elite team', rating: 4.6, reviews: 71, category: 'team' },
   { id: 311, name: 'Bluegrass Court Kings (Boys 15U)', organization: 'Bluegrass Court Kings', instructor: 'Coach Walter Combs', contactNumber: '502-555-3012', contactEmail: 'team@bluegrasskings.com', campDetails: 'Kentucky travel team. Local + regional schedule.', state: 'KY', city: 'Louisville', startDate: 'April 1', endDate: 'July 31', duration: '4 months', price: '$700/season', level: 'Intermediate', ageRanges: ['14-16'], description: 'Kentucky travel team', rating: 4.6, reviews: 54, category: 'team' },
   { id: 312, name: 'Beantown Ballers (Girls 16U)', organization: 'Beantown Ballers', instructor: 'Coach Patrick Sullivan', contactNumber: '617-555-3013', contactEmail: 'team@beantownballers.com', campDetails: 'Boston girls travel program. New England tournament circuit.', state: 'MA', city: 'Boston', startDate: 'April 15', endDate: 'August 1', duration: '3.5 months', price: '$800/season', level: 'Advanced', ageRanges: ['14-16'], description: 'Boston girls team', rating: 4.7, reviews: 62, category: 'team' },
+
+  // Fill states — at least one program per remaining state
+  { id: 400, name: 'Crimson Tide Hoops Camp', organization: 'Alabama Elite', instructor: 'Coach Jamal Roberson', contactNumber: '205-555-4001', contactEmail: 'info@alabamaelite.com', campDetails: 'Birmingham summer camp with skills + scrimmages. SEC-affiliated coaches on staff.', state: 'AL', city: 'Birmingham', startDate: 'June 17', endDate: 'June 22', duration: '1 week', price: '$179', level: 'Intermediate', ageRanges: ['10-12', '12-14', '14-16'], description: 'Birmingham summer camp', rating: 4.5, reviews: 53, category: 'camps' },
+  { id: 401, name: 'Last Frontier Showdown', organization: 'Alaska Hoops Federation', instructor: 'Tournament Director Kerri Sloan', contactNumber: '907-555-4002', contactEmail: 'info@alaskahoops.com', campDetails: 'Anchorage statewide tournament. Multiple divisions, three-game guarantee.', state: 'AK', city: 'Anchorage', startDate: 'July 11', endDate: 'July 14', duration: '4 days', price: '$200/team', level: 'Intermediate', ageRanges: ['10-12', '12-14', '14-16'], description: 'Alaska tournament', rating: 4.5, reviews: 32, category: 'tournament' },
+  { id: 402, name: 'Razorback Run (Boys 14U)', organization: 'Arkansas Travelers Hoops', instructor: 'Coach Trent Caldwell', contactNumber: '479-555-4003', contactEmail: 'team@arkansastravelers.com', campDetails: 'Fayetteville-based travel team. Regional schedule throughout summer.', state: 'AR', city: 'Fayetteville', startDate: 'May 1', endDate: 'July 31', duration: '3 months', price: '$600/season', level: 'Intermediate', ageRanges: ['12-14'], description: 'Arkansas travel team', rating: 4.5, reviews: 41, category: 'team' },
+  { id: 403, name: 'Constitution State Camp', organization: 'Hartford Hoops Co', instructor: 'Coach Lou Dunbar', contactNumber: '860-555-4004', contactEmail: 'info@hartfordhoopsco.com', campDetails: 'Hartford summer camp focused on guard fundamentals and team play.', state: 'CT', city: 'Hartford', startDate: 'July 8', endDate: 'July 13', duration: '1 week', price: '$199', level: 'Intermediate', ageRanges: ['10-12', '12-14', '14-16'], description: 'Connecticut camp', rating: 4.5, reviews: 47, category: 'camps' },
+  { id: 404, name: 'First State Classic', organization: 'Delaware Hoops League', instructor: 'Tournament Director Anita Rose', contactNumber: '302-555-4005', contactEmail: 'info@delawarehoops.com', campDetails: 'Wilmington tournament. Single weekend, three-game guarantee.', state: 'DE', city: 'Wilmington', startDate: 'July 19', endDate: 'July 21', duration: '3 days', price: '$165/team', level: 'Intermediate', ageRanges: ['8-10', '10-12', '12-14'], description: 'Delaware tournament', rating: 4.4, reviews: 28, category: 'tournament' },
+  { id: 405, name: 'Aloha Court Camp', organization: 'Island Hoops', instructor: 'Coach Kekoa Nakamura', contactNumber: '808-555-4006', contactEmail: 'info@islandhoops.com', campDetails: 'Honolulu-based summer camp. Outdoor + indoor sessions.', state: 'HI', city: 'Honolulu', startDate: 'June 24', endDate: 'June 28', duration: '1 week', price: '$189', level: 'Beginner', ageRanges: ['8-10', '10-12', '12-14'], description: 'Hawaii youth camp', rating: 4.6, reviews: 39, category: 'camps' },
+  { id: 406, name: 'Boise Buzz Tournament', organization: 'Idaho Hoops Authority', instructor: 'Tournament Director Greg Hatch', contactNumber: '208-555-4007', contactEmail: 'info@idahohoops.com', campDetails: 'Boise summer tournament. Indoor air-conditioned courts and live brackets.', state: 'ID', city: 'Boise', startDate: 'July 24', endDate: 'July 27', duration: '4 days', price: '$185/team', level: 'Intermediate', ageRanges: ['10-12', '12-14', '14-16'], description: 'Idaho tournament', rating: 4.4, reviews: 35, category: 'tournament' },
+  { id: 407, name: 'Hawkeye Hoops Camp', organization: 'Iowa Court Coalition', instructor: 'Coach Brett Jorgensen', contactNumber: '515-555-4008', contactEmail: 'info@iowacourt.com', campDetails: 'Des Moines fundamentals camp. All ages welcome.', state: 'IA', city: 'Des Moines', startDate: 'June 23', endDate: 'June 27', duration: '1 week', price: '$159', level: 'Beginner', ageRanges: ['6-8', '8-10', '10-12', '12-14'], description: 'Iowa camp', rating: 4.4, reviews: 36, category: 'camps' },
+  { id: 408, name: 'Pine Tree Skills Camp', organization: 'Maine Hoops Network', instructor: 'Coach Sarah Chamberlain', contactNumber: '207-555-4009', contactEmail: 'info@mainehoops.com', campDetails: 'Portland summer camp. Skill stations, scrimmages, and lobster cookout on day five.', state: 'ME', city: 'Portland', startDate: 'July 1', endDate: 'July 5', duration: '1 week', price: '$169', level: 'Beginner', ageRanges: ['8-10', '10-12', '12-14'], description: 'Maine camp', rating: 4.5, reviews: 31, category: 'camps' },
+  { id: 409, name: 'Magnolia State Madness', organization: 'Mississippi Hoops Council', instructor: 'Tournament Director Carl Owens', contactNumber: '601-555-4010', contactEmail: 'info@mshoopscouncil.com', campDetails: 'Jackson summer tournament. Multiple courts and divisions.', state: 'MS', city: 'Jackson', startDate: 'July 8', endDate: 'July 11', duration: '4 days', price: '$195/team', level: 'Intermediate', ageRanges: ['10-12', '12-14', '14-16'], description: 'Mississippi tournament', rating: 4.4, reviews: 33, category: 'tournament' },
+  { id: 410, name: 'Big Sky Skills Camp', organization: 'Montana Mountain Hoops', instructor: 'Coach Dale Hutchins', contactNumber: '406-555-4011', contactEmail: 'info@montanamountainhoops.com', campDetails: 'Bozeman youth camp. Mountain backdrop, top-tier coaching.', state: 'MT', city: 'Bozeman', startDate: 'July 14', endDate: 'July 19', duration: '1 week', price: '$179', level: 'Beginner', ageRanges: ['8-10', '10-12', '12-14'], description: 'Montana camp', rating: 4.5, reviews: 28, category: 'camps' },
+  { id: 411, name: 'Granite State Showcase', organization: 'New Hampshire Hoops', instructor: 'Tournament Director Liz Marchetti', contactNumber: '603-555-4012', contactEmail: 'info@nhhoops.com', campDetails: 'Manchester showcase tournament. Top NH and MA teams compete.', state: 'NH', city: 'Manchester', startDate: 'July 25', endDate: 'July 28', duration: '4 days', price: '$220/team', level: 'Intermediate', ageRanges: ['12-14', '14-16'], description: 'New Hampshire tournament', rating: 4.5, reviews: 44, category: 'tournament' },
+  { id: 412, name: 'Garden State Royals (Boys 15U)', organization: 'NJ Royal Hoops', instructor: 'Coach Vincent Greco', contactNumber: '973-555-4013', contactEmail: 'team@njroyalhoops.com', campDetails: 'New Jersey travel team. Hoop Group circuit.', state: 'NJ', city: 'Newark', startDate: 'April 1', endDate: 'July 31', duration: '4 months', price: '$850/season', level: 'Advanced', ageRanges: ['14-16'], description: 'New Jersey travel team', rating: 4.7, reviews: 71, category: 'team' },
+  { id: 413, name: 'Land of Enchantment Camp', organization: 'New Mexico Hoops', instructor: 'Coach Roberto Salazar', contactNumber: '505-555-4014', contactEmail: 'info@nmhoops.com', campDetails: 'Albuquerque summer camp. Skill development and scrimmages.', state: 'NM', city: 'Albuquerque', startDate: 'June 17', endDate: 'June 21', duration: '1 week', price: '$159', level: 'Beginner', ageRanges: ['8-10', '10-12', '12-14'], description: 'New Mexico camp', rating: 4.4, reviews: 38, category: 'camps' },
+  { id: 414, name: 'Bison Throwdown', organization: 'North Dakota Hoops Authority', instructor: 'Tournament Director Mark Lindgren', contactNumber: '701-555-4015', contactEmail: 'info@ndhoops.com', campDetails: 'Fargo summer tournament. Multiple age divisions, indoor courts.', state: 'ND', city: 'Fargo', startDate: 'July 17', endDate: 'July 20', duration: '4 days', price: '$175/team', level: 'Intermediate', ageRanges: ['10-12', '12-14', '14-16'], description: 'North Dakota tournament', rating: 4.4, reviews: 26, category: 'tournament' },
+  { id: 415, name: 'Rose City Hoops Camp', organization: 'Portland Court Co', instructor: 'Coach Naomi Park', contactNumber: '503-555-4016', contactEmail: 'info@portlandcourt.com', campDetails: 'Portland summer camp. Strong guard development focus.', state: 'OR', city: 'Portland', startDate: 'July 7', endDate: 'July 12', duration: '1 week', price: '$189', level: 'Intermediate', ageRanges: ['10-12', '12-14', '14-16'], description: 'Oregon camp', rating: 4.6, reviews: 52, category: 'camps' },
+  { id: 416, name: 'Ocean State Open', organization: 'Rhode Island Hoops', instructor: 'Tournament Director Anthony Russo', contactNumber: '401-555-4017', contactEmail: 'info@rihoops.com', campDetails: 'Providence summer tournament. Single weekend, fast bracket play.', state: 'RI', city: 'Providence', startDate: 'July 11', endDate: 'July 13', duration: '3 days', price: '$170/team', level: 'Intermediate', ageRanges: ['10-12', '12-14'], description: 'Rhode Island tournament', rating: 4.4, reviews: 31, category: 'tournament' },
+  { id: 417, name: 'Palmetto State Camp', organization: 'Carolina South Hoops', instructor: 'Coach Trey Madison', contactNumber: '843-555-4018', contactEmail: 'info@csouthhoops.com', campDetails: 'Charleston summer camp. Beach-front facility with daily scrimmages.', state: 'SC', city: 'Charleston', startDate: 'June 17', endDate: 'June 22', duration: '1 week', price: '$199', level: 'Intermediate', ageRanges: ['10-12', '12-14', '14-16'], description: 'South Carolina camp', rating: 4.6, reviews: 49, category: 'camps' },
+  { id: 418, name: 'Mount Rushmore Tournament', organization: 'South Dakota Hoops Co', instructor: 'Tournament Director Heather Voss', contactNumber: '605-555-4019', contactEmail: 'info@sdhoopsco.com', campDetails: 'Sioux Falls summer tournament. Strong regional draw.', state: 'SD', city: 'Sioux Falls', startDate: 'July 22', endDate: 'July 25', duration: '4 days', price: '$180/team', level: 'Intermediate', ageRanges: ['10-12', '12-14', '14-16'], description: 'South Dakota tournament', rating: 4.4, reviews: 24, category: 'tournament' },
+  { id: 419, name: 'Green Mountain Hoops Camp', organization: 'Vermont Hoops', instructor: 'Coach Aaron Whitcomb', contactNumber: '802-555-4020', contactEmail: 'info@vermonthoops.com', campDetails: 'Burlington summer camp. Lakefront facility with skills + scrimmages.', state: 'VT', city: 'Burlington', startDate: 'July 14', endDate: 'July 18', duration: '1 week', price: '$169', level: 'Beginner', ageRanges: ['8-10', '10-12', '12-14'], description: 'Vermont camp', rating: 4.5, reviews: 27, category: 'camps' },
+  { id: 420, name: 'Old Dominion Elite (Boys 16U)', organization: 'Virginia Hoops Elite', instructor: 'Coach Lamar Pettiford', contactNumber: '757-555-4021', contactEmail: 'team@vahoopselite.com', campDetails: 'Virginia Beach travel team. Top regional schedule.', state: 'VA', city: 'Virginia Beach', startDate: 'April 1', endDate: 'August 1', duration: '4 months', price: '$900/season', level: 'Advanced', ageRanges: ['14-16'], description: 'Virginia travel team', rating: 4.7, reviews: 78, category: 'team' },
+  { id: 421, name: 'Mountaineer Madness', organization: 'West Virginia Hoops', instructor: 'Tournament Director Greg Dunmore', contactNumber: '304-555-4022', contactEmail: 'info@wvhoops.com', campDetails: 'Charleston summer tournament. Single weekend, multiple courts.', state: 'WV', city: 'Charleston', startDate: 'July 18', endDate: 'July 20', duration: '3 days', price: '$175/team', level: 'Intermediate', ageRanges: ['10-12', '12-14', '14-16'], description: 'West Virginia tournament', rating: 4.4, reviews: 32, category: 'tournament' },
+  { id: 422, name: 'Badger State Camp', organization: 'Wisconsin Hoops Network', instructor: 'Coach Hank Bauer', contactNumber: '414-555-4023', contactEmail: 'info@wihoops.com', campDetails: 'Milwaukee summer camp. Skills, conditioning, and scrimmages.', state: 'WI', city: 'Milwaukee', startDate: 'July 7', endDate: 'July 12', duration: '1 week', price: '$179', level: 'Intermediate', ageRanges: ['10-12', '12-14', '14-16'], description: 'Wisconsin camp', rating: 4.5, reviews: 46, category: 'camps' },
+  { id: 423, name: 'Cowboy State Showdown', organization: 'Wyoming Hoops Co', instructor: 'Tournament Director Maggie Stiles', contactNumber: '307-555-4024', contactEmail: 'info@wyhoops.com', campDetails: 'Cheyenne summer tournament. Wide-open western fields converted to courts.', state: 'WY', city: 'Cheyenne', startDate: 'July 25', endDate: 'July 27', duration: '3 days', price: '$165/team', level: 'Beginner', ageRanges: ['8-10', '10-12', '12-14'], description: 'Wyoming tournament', rating: 4.3, reviews: 22, category: 'tournament' },
+  { id: 424, name: 'Capital Court Elite (Boys 15U)', organization: 'DC Hoops Elite', instructor: 'Coach Marcus Whitfield', contactNumber: '202-555-4025', contactEmail: 'team@dchoopselite.com', campDetails: 'Washington DC travel team. Mid-Atlantic tournament circuit, recruiter exposure.', state: 'DC', city: 'Washington', startDate: 'April 1', endDate: 'July 31', duration: '4 months', price: '$950/season', level: 'Elite', ageRanges: ['14-16'], description: 'DC elite team', rating: 4.7, reviews: 64, category: 'team' },
 ];
 
 opps[0].image = BBALL_IMAGES[0];
 opps.forEach((o, i) => { if (!o.image) o.image = BBALL_IMAGES[i % BBALL_IMAGES.length]; });
+// Bay Area Blaze Skills Workshop gets a verified basketball image
+const bayAreaBlaze = opps.find(o => o.id === 6);
+if (bayAreaBlaze) bayAreaBlaze.image = BAY_AREA_BLAZE_IMAGE;
 
 export const OPPORTUNITIES: Opportunity[] = opps;
 
@@ -272,7 +316,18 @@ export const MOCK_USERS: MockUser[] = [
 ];
 
 export const SEED_MESSAGES: Message[] = [
-  { id: 'm1', fromUserId: 'c1', fromName: 'Coach Andre Patterson', toUserId: 'me', toName: 'You', subject: 'Saw your highlights', body: 'Hey, I reviewed your film and I think you would fit our 16U roster. Are you free this week to chat?', date: '1h ago', read: false, liked: false },
-  { id: 'm2', fromUserId: 'd2', fromName: 'Carlos Mata', toUserId: 'me', toName: 'You', subject: 'Lone Star Tournament', body: 'Registration for the Texas Lone Star Tournament closes next Friday. Let me know if you need help getting your team signed up.', date: '3h ago', read: false, liked: false },
-  { id: 'm3', fromUserId: 'c2', fromName: 'Coach Maurice Jenkins', toUserId: 'me', toName: 'You', subject: 'Welcome to FindTheHoop', body: 'Congrats on signing up. Let us know if you need any help finding programs in your area.', date: '2d ago', read: true, liked: true },
+  { id: 'm1', threadId: 't1', fromUserId: 'c1', fromName: 'Coach Andre Patterson', toUserId: 'me', toName: 'You', subject: 'Saw your highlights', body: 'Hey, I reviewed your film and I think you would fit our 16U roster. Are you free this week to chat?', date: '1h ago', read: false, liked: false },
+  { id: 'm2', threadId: 't2', fromUserId: 'd2', fromName: 'Carlos Mata', toUserId: 'me', toName: 'You', subject: 'Lone Star Tournament', body: 'Registration for the Texas Lone Star Tournament closes next Friday. Let me know if you need help getting your team signed up.', date: '3h ago', read: false, liked: false },
+  { id: 'm3', threadId: 't3', fromUserId: 'c2', fromName: 'Coach Maurice Jenkins', toUserId: 'me', toName: 'You', subject: 'Welcome to FindTheHoop', body: 'Congrats on signing up. Let us know if you need any help finding programs in your area.', date: '2d ago', read: true, liked: true },
+];
+
+export const AUTO_REPLIES = [
+  'Sounds good — let me check my schedule and get back to you.',
+  'Appreciate you reaching out. Talk more soon.',
+  'Got it. I will send the details over today.',
+  'Yes — let us set something up this week.',
+  'Thanks for the message. I will follow up shortly.',
+  'Looking forward to it. Stay tuned.',
+  'Cool, I am on it. More info coming your way.',
+  'Glad you reached out. Let me look into this.',
 ];
