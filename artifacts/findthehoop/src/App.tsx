@@ -1,244 +1,150 @@
-import { useState, useMemo, useEffect } from 'react';
-import { Search, MapPin, Calendar, Users, Trophy, Zap, ChevronRight, Filter, X, DollarSign, Phone, Mail, Upload, Bell, MessageCircle, LogOut, Menu, Play, Edit2, Camera, Star, Send, User, Briefcase, Check } from 'lucide-react';
-
-type Opportunity = {
-  id: number;
-  name: string;
-  organization: string;
-  instructor: string;
-  contactNumber: string;
-  contactEmail: string;
-  campDetails: string;
-  state: string;
-  city: string;
-  startDate: string;
-  endDate: string;
-  duration: string;
-  price: string;
-  level: string;
-  ageRanges: string[];
-  description: string;
-  rating: number;
-  reviews: number;
-  category: string;
-};
+import { useState, useMemo, useEffect, useRef } from 'react';
+import { Search, MapPin, Calendar, Users, Trophy, ChevronRight, Filter, X, DollarSign, Phone, Mail, Upload, Bell, MessageCircle, LogOut, Menu, Play, Edit2, Camera, Star, Send, User, Briefcase, Check, Heart, Trash2, Bookmark, Plus, HelpCircle, Target, Eye, Sparkles, ChevronDown } from 'lucide-react';
+import { Logo, LogoDark } from './Logo';
+import { US_STATES, POSITIONS, BBALL_IMAGES, HERO_IMAGE, FALLBACK_IMAGE, OPPORTUNITIES as SEED_OPPS, SEED_REVIEWS, SEED_MESSAGES, MOCK_USERS, FAQ } from './data';
+import type { Opportunity, Review, Message, MockUser } from './data';
 
 type PlayerForm = {
-  name: string;
-  email: string;
-  phone: string;
-  location: string;
-  position: string;
-  height: string;
-  weight: string;
-  age: string;
-  school: string;
-  experience: string;
+  name: string; email: string; phone: string; state: string; city: string;
+  position: string; height: string; weight: string; age: string; school: string;
 };
-
 type CoachForm = {
-  name: string;
-  email: string;
-  phone: string;
-  location: string;
-  team: string;
-  experience: string;
-  bio: string;
+  name: string; email: string; phone: string; state: string; city: string;
+  team: string; experience: string; bio: string;
 };
-
+type DirectorForm = {
+  name: string; email: string; phone: string; state: string; city: string;
+  organization: string; experience: string; bio: string;
+};
 type PlayerStats = {
-  pointsPerGame: string;
-  assistsPerGame: string;
-  reboundsPerGame: string;
-  fieldGoalPercent: string;
+  pointsPerGame: string; assistsPerGame: string; reboundsPerGame: string;
+  stealsPerGame: string; blocksPerGame: string; fieldGoalPercent: string;
+  threePointPercent: string; freeThrowPercent: string; topg: string;
 };
 
-type Review = {
-  id: string;
-  programId: number;
-  author: string;
-  authorRole: 'Player' | 'Parent' | 'Coach';
-  rating: number;
-  date: string;
-  text: string;
+type Tab = 'home' | 'find' | 'vision' | 'support' | 'register' | 'dashboard' | 'messages' | 'add-program';
+
+const EMPTY_STATS: PlayerStats = {
+  pointsPerGame: '', assistsPerGame: '', reboundsPerGame: '',
+  stealsPerGame: '', blocksPerGame: '', fieldGoalPercent: '',
+  threePointPercent: '', freeThrowPercent: '', topg: '',
 };
 
-type Notification = {
-  id: string;
-  title: string;
-  body: string;
-  date: string;
-  read: boolean;
+const STAT_LABELS: Record<keyof PlayerStats, string> = {
+  pointsPerGame: 'PTS / G', assistsPerGame: 'AST / G', reboundsPerGame: 'REB / G',
+  stealsPerGame: 'STL / G', blocksPerGame: 'BLK / G', fieldGoalPercent: 'FG %',
+  threePointPercent: '3PT %', freeThrowPercent: 'FT %', topg: 'TO / G',
 };
-
-type Message = {
-  id: string;
-  from: string;
-  preview: string;
-  body: string;
-  date: string;
-  read: boolean;
-};
-
-const BBALL_IMAGES = [
-  'https://images.unsplash.com/photo-1546519638-68711109f54a?w=800&h=500&fit=crop', // basketball on court
-  'https://images.unsplash.com/photo-1518614368389-d4c40f4cb59c?w=800&h=500&fit=crop', // hoop close-up
-  'https://images.unsplash.com/photo-1519861531473-9200262188bf?w=800&h=500&fit=crop', // player dunking
-  'https://images.unsplash.com/photo-1577471488278-16eec37ffcc2?w=800&h=500&fit=crop', // youth basketball
-  'https://images.unsplash.com/photo-1504450758481-7338eba7524a?w=800&h=500&fit=crop', // arena
-  'https://images.unsplash.com/photo-1574623452334-1e0ac2b3ccb4?w=800&h=500&fit=crop', // basketball net
-  'https://images.unsplash.com/photo-1608245449230-4ac19066d2d0?w=800&h=500&fit=crop', // game action
-  'https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?w=800&h=500&fit=crop', // training
-];
-
-const HERO_IMAGE = 'https://images.unsplash.com/photo-1504450758481-7338eba7524a?w=1200&h=800&fit=crop';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('home');
+  const [activeTab, setActiveTab] = useState<Tab>('home');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedState, setSelectedState] = useState('all');
   const [selectedCity, setSelectedCity] = useState('all');
   const [selectedDate, setSelectedDate] = useState('all');
   const [selectedPrice, setSelectedPrice] = useState('all');
   const [selectedAge, setSelectedAge] = useState('all');
-  const [selectedCategory, setSelectedCategory] = useState('camps');
+  const [selectedCategory, setSelectedCategory] = useState<'camps' | 'tournament' | 'team'>('camps');
   const [showFilters, setShowFilters] = useState(false);
   const [selectedCamp, setSelectedCamp] = useState<Opportunity | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const [registerRole, setRegisterRole] = useState<'player' | 'coach'>('player');
-
-  const [playerForm, setPlayerForm] = useState<PlayerForm>({
-    name: '', email: '', phone: '', location: '', position: '', height: '', weight: '', age: '', school: '', experience: '',
-  });
-  const [coachForm, setCoachForm] = useState<CoachForm>({
-    name: '', email: '', phone: '', location: '', team: '', experience: '', bio: '',
-  });
+  const [registerRole, setRegisterRole] = useState<'player' | 'coach' | 'director'>('player');
+  const [playerForm, setPlayerForm] = useState<PlayerForm>({ name: '', email: '', phone: '', state: '', city: '', position: '', height: '', weight: '', age: '', school: '' });
+  const [coachForm, setCoachForm] = useState<CoachForm>({ name: '', email: '', phone: '', state: '', city: '', team: '', experience: '', bio: '' });
+  const [directorForm, setDirectorForm] = useState<DirectorForm>({ name: '', email: '', phone: '', state: '', city: '', organization: '', experience: '', bio: '' });
 
   const [playerProfile, setPlayerProfile] = useState<PlayerForm | null>(null);
   const [coachProfile, setCoachProfile] = useState<CoachForm | null>(null);
+  const [directorProfile, setDirectorProfile] = useState<DirectorForm | null>(null);
   const [profilePicture, setProfilePicture] = useState<string | null>(null);
   const [editingProfile, setEditingProfile] = useState(false);
   const [editingStats, setEditingStats] = useState(false);
   const [profileDraft, setProfileDraft] = useState<PlayerForm | null>(null);
   const [coachDraft, setCoachDraft] = useState<CoachForm | null>(null);
+  const [directorDraft, setDirectorDraft] = useState<DirectorForm | null>(null);
 
   const [playerFilm, setPlayerFilm] = useState<string[]>([]);
-  const [playerStats, setPlayerStats] = useState<PlayerStats>({
-    pointsPerGame: '', assistsPerGame: '', reboundsPerGame: '', fieldGoalPercent: '',
-  });
-  const [statsDraft, setStatsDraft] = useState<PlayerStats>(playerStats);
+  const [playerStats, setPlayerStats] = useState<PlayerStats>(EMPTY_STATS);
+  const [statsDraft, setStatsDraft] = useState<PlayerStats>(EMPTY_STATS);
+
+  const [savedIds, setSavedIds] = useState<number[]>([]);
+  const [userPrograms, setUserPrograms] = useState<Opportunity[]>([]);
+  const [reviews, setReviews] = useState<Review[]>(SEED_REVIEWS);
+  const [messages, setMessages] = useState<Message[]>(SEED_MESSAGES);
 
   const [showNotifications, setShowNotifications] = useState(false);
-  const [showMessages, setShowMessages] = useState(false);
-
-  const [notifications, setNotifications] = useState<Notification[]>([
+  const [notifications, setNotifications] = useState([
     { id: 'n1', title: 'Welcome to FindTheHoop', body: 'Your profile is ready. Start exploring camps and tournaments.', date: 'Just now', read: false },
-    { id: 'n2', title: 'New camp matches your profile', body: 'LeBron James Elite Basketball Camp is open for registration.', date: '2h ago', read: false },
-    { id: 'n3', title: 'Tournament alert', body: 'National Youth Basketball Championship registration closes soon.', date: '1d ago', read: true },
+    { id: 'n2', title: 'New camp matches your profile', body: 'King James Elite Skills Academy is open for registration.', date: '2h ago', read: false },
+    { id: 'n3', title: 'Tournament alert', body: 'National Summer Showcase registration closes soon.', date: '1d ago', read: true },
   ]);
 
-  const [messages, setMessages] = useState<Message[]>([
-    { id: 'm1', from: 'Coach Jon Scheyer', preview: 'Saw your highlights, let\'s talk', body: 'Hi! I reviewed your film and would love to chat about our Duke Elite Camp. When are you available this week?', date: '1h ago', read: false },
-    { id: 'm2', from: 'Triangle Youth Basketball Academy', preview: 'Tryouts coming up', body: 'Our summer tryouts are next Saturday at 10am. Bring water and your gear. Looking forward to seeing you!', date: '3h ago', read: false },
-  ]);
   const [openMessage, setOpenMessage] = useState<Message | null>(null);
+  const [composing, setComposing] = useState(false);
+  const [composeRecipient, setComposeRecipient] = useState<MockUser | null>(null);
+  const [composeQuery, setComposeQuery] = useState('');
+  const [composeSubject, setComposeSubject] = useState('');
+  const [composeBody, setComposeBody] = useState('');
   const [replyText, setReplyText] = useState('');
 
-  const [reviews, setReviews] = useState<Review[]>([
-    { id: 'r1', programId: 1, author: 'Marcus T.', authorRole: 'Player', rating: 5, date: 'Aug 2025', text: 'Best week of my life. The coaches pushed me hard and I came back a totally different player.' },
-    { id: 'r2', programId: 1, author: 'Sandra K.', authorRole: 'Parent', rating: 5, date: 'Jul 2025', text: 'My son loved every minute. Worth every dollar. Highly recommend.' },
-    { id: 'r3', programId: 3, author: 'James L.', authorRole: 'Player', rating: 5, date: 'Jul 2025', text: 'Duke staff is unreal. Got film of every drill. College-level intensity.' },
-    { id: 'r4', programId: 200, author: 'Coach Mike', authorRole: 'Coach', rating: 4, date: 'Aug 2025', text: 'Great competition for our team. Brackets ran on time. Only knock was court availability between games.' },
-  ]);
   const [newReviewRating, setNewReviewRating] = useState(5);
   const [newReviewText, setNewReviewText] = useState('');
   const [newReviewRole, setNewReviewRole] = useState<'Player' | 'Parent' | 'Coach'>('Player');
 
-  const opportunities: Opportunity[] = [
-    { id: 1, name: 'LeBron James Elite Basketball Camp', organization: 'I PROMISE School', instructor: 'LeBron James', contactNumber: '330-555-0101', contactEmail: 'info@ipromise.com', campDetails: 'NBA-level fundamentals, defensive strategies, mental toughness. Position-specific training, competitive scrimmages. Q&A with LeBron. Meals, gear, certification included.', state: 'OH', city: 'Akron, OH', startDate: 'June 15', endDate: 'June 22', duration: '1 week', price: '$799', level: 'Elite', ageRanges: ['12-14', '14-16', '16-18'], description: 'NBA-level training from LeBron James', rating: 5.0, reviews: 567, category: 'camps' },
-    { id: 2, name: 'Stephen Curry 3-Point Academy', organization: 'Curry Brand', instructor: 'Stephen Curry', contactNumber: '415-555-0202', contactEmail: 'camps@curry3.com', campDetails: 'Master 3-point shooting from elite shooter. Mechanics, range extension, game situations. Daily drills on footwork and release. Video analysis.', state: 'CA', city: 'San Francisco, CA', startDate: 'June 24', endDate: 'July 1', duration: '1 week', price: '$749', level: 'Elite', ageRanges: ['10-12', '12-14', '14-16', '16-18'], description: 'Master 3-point shooting', rating: 5.0, reviews: 489, category: 'camps' },
-    { id: 100, name: 'Triangle Youth Basketball Academy', organization: 'Local Youth Organization', instructor: 'Coach David Smith', contactNumber: '919-555-1001', contactEmail: 'info@triangleyba.com', campDetails: 'Community basketball for young players. Fundamentals, team-building, recreational games. Small groups, personalized coaching. Perfect for beginners. Lunch daily.', state: 'NC', city: 'Durham, NC', startDate: 'June 17', endDate: 'June 21', duration: '1 week', price: '$149', level: 'Beginner', ageRanges: ['6-8', '8-10', '10-12'], description: 'Local youth basketball camp', rating: 4.5, reviews: 89, category: 'camps' },
-    { id: 101, name: 'Chapel Hill Summer Hoop Camp', organization: 'Chapel Hill Parks & Rec', instructor: 'Coach Michael Torres', contactNumber: '919-555-1002', contactEmail: 'camps@chapelhillparks.com', campDetails: 'Fun summer experience combining skill development with recreation. Scrimmages, competitions, basketball games. Great for summer improvement.', state: 'NC', city: 'Chapel Hill, NC', startDate: 'July 1', endDate: 'July 5', duration: '1 week', price: '$99', level: 'Beginner', ageRanges: ['8-10', '10-12', '12-14'], description: 'Summer basketball fun', rating: 4.6, reviews: 67, category: 'camps' },
-    { id: 102, name: 'Raleigh Elite Skills Training', organization: 'Raleigh Youth Sports', instructor: 'Coach Jennifer Lee', contactNumber: '919-555-1003', contactEmail: 'elite@raleighsports.com', campDetails: 'Advanced skills for serious players. Position-specific, defensive drills, conditioning. College-experienced coach. Limited to 30 players.', state: 'NC', city: 'Raleigh, NC', startDate: 'June 10', endDate: 'June 16', duration: '1 week', price: '$249', level: 'Intermediate', ageRanges: ['12-14', '14-16'], description: 'Advanced local skills', rating: 4.7, reviews: 45, category: 'camps' },
-    { id: 103, name: 'Bay Area Youth Basketball', organization: 'Bay Area Sports', instructor: 'Coach Anthony Brown', contactNumber: '415-555-1004', contactEmail: 'info@bayareayb.com', campDetails: 'Community camp in Bay Area. Fundamentals, teamwork, confidence building. Professional court, facilities. Snacks and water included.', state: 'CA', city: 'San Francisco, CA', startDate: 'June 12', endDate: 'June 16', duration: '1 week', price: '$129', level: 'Beginner', ageRanges: ['6-8', '8-10', '10-12'], description: 'Local Bay Area youth camp', rating: 4.5, reviews: 72, category: 'camps' },
-    { id: 104, name: 'LA Hoopers Summer Camp', organization: 'LA Youth Sports', instructor: 'Coach Marcus Johnson', contactNumber: '213-555-1005', contactEmail: 'camps@lahoopers.com', campDetails: 'Street ball style with fundamentals. Daily games, one-on-one instruction, conditioning. Open gym evenings. Great social atmosphere.', state: 'CA', city: 'Los Angeles, CA', startDate: 'June 18', endDate: 'June 25', duration: '1 week', price: '$189', level: 'Intermediate', ageRanges: ['10-12', '12-14', '14-16'], description: 'Street ball and fundamentals', rating: 4.6, reviews: 98, category: 'camps' },
-    { id: 105, name: 'Houston Youth Basketball Clinic', organization: 'Houston Parks', instructor: 'Coach Lisa Chen', contactNumber: '713-555-2001', contactEmail: 'clinic@houstonhoops.com', campDetails: 'Youth clinic focusing on fundamentals and fun. Ball handling, shooting, passing drills. Small group instruction. Snacks provided.', state: 'TX', city: 'Houston, TX', startDate: 'July 2', endDate: 'July 6', duration: '1 week', price: '$119', level: 'Beginner', ageRanges: ['8-10', '10-12', '12-14'], description: 'Youth fundamentals clinic', rating: 4.4, reviews: 54, category: 'camps' },
-    { id: 106, name: 'Austin Basketball Skills Workshop', organization: 'Austin Sports Academy', instructor: 'Coach Brandon White', contactNumber: '512-555-2002', contactEmail: 'skills@austinhoops.com', campDetails: 'Intermediate skills workshop. Position work, defensive fundamentals, scrimmages. Experienced coaching staff. Lunch included.', state: 'TX', city: 'Austin, TX', startDate: 'June 19', endDate: 'June 23', duration: '1 week', price: '$169', level: 'Intermediate', ageRanges: ['10-12', '12-14', '14-16'], description: 'Intermediate skills workshop', rating: 4.7, reviews: 76, category: 'camps' },
-    { id: 107, name: 'NYC Neighborhood Hoop Camp', organization: 'NYC Youth Programs', instructor: 'Coach DeShawn Williams', contactNumber: '212-555-2003', contactEmail: 'hoops@nycyouth.com', campDetails: 'Street basketball culture with gym sessions. Ball handling, creativity, one-on-one skills. Daily scrimmages. Urban basketball experience.', state: 'NY', city: 'New York, NY', startDate: 'June 24', endDate: 'July 1', duration: '1 week', price: '$139', level: 'Intermediate', ageRanges: ['10-12', '12-14', '14-16', '16-18'], description: 'NYC street basketball', rating: 4.6, reviews: 103, category: 'camps' },
-    { id: 108, name: 'Columbus Youth Basketball Program', organization: 'Columbus Recreation', instructor: 'Coach Thomas Anderson', contactNumber: '614-555-2004', contactEmail: 'hoops@columbusrec.com', campDetails: 'Community program for all skill levels. Basketball basics, teamwork, confidence. Multiple courts, group and individual training.', state: 'OH', city: 'Columbus, OH', startDate: 'June 10', endDate: 'June 14', duration: '1 week', price: '$89', level: 'Beginner', ageRanges: ['6-8', '8-10', '10-12'], description: 'Community youth program', rating: 4.4, reviews: 58, category: 'camps' },
-    { id: 109, name: 'Miami Summer Hoop Camp', organization: 'Miami Youth Sports', instructor: 'Coach Luis Rodriguez', contactNumber: '305-555-2005', contactEmail: 'camps@miamiyouth.com', campDetails: 'Year-round warm weather training. Conditioning, skill development. Professional facilities. Great for training in summer heat. Hydration stations.', state: 'FL', city: 'Miami, FL', startDate: 'June 12', endDate: 'June 19', duration: '1 week', price: '$159', level: 'Intermediate', ageRanges: ['10-12', '12-14', '14-16'], description: 'Summer heat basketball training', rating: 4.6, reviews: 92, category: 'camps' },
-    { id: 3, name: 'Duke Elite Basketball Camp', organization: 'Duke University', instructor: 'Coach Jon Scheyer', contactNumber: '919-555-0601', contactEmail: 'camps@duke.edu', campDetails: 'High-level skill development with Duke staff. Strength and conditioning, position training, game strategy. Individual video analysis. Campus accommodation.', state: 'NC', city: 'Durham, NC', startDate: 'June 15', endDate: 'June 22', duration: '1 week', price: '$549', level: 'Advanced', ageRanges: ['10-12', '12-14', '14-16', '16-18'], description: 'Duke university training', rating: 4.9, reviews: 234, category: 'camps' },
-    { id: 200, name: 'National Youth Basketball Championship', organization: 'Youth Basketball Association', instructor: 'Tournament Director', contactNumber: '800-555-2001', contactEmail: 'tournament@nyba.com', campDetails: 'Prestigious national tournament with top youth teams. Multiple age divisions. Games on professional courts. Awards and brackets. College coaches scout.', state: 'MA', city: 'Boston, MA', startDate: 'July 20', endDate: 'July 28', duration: '9 days', price: '$500/team', level: 'Elite', ageRanges: ['12-14', '14-16', '16-18'], description: 'National championship', rating: 4.8, reviews: 234, category: 'tournament' },
-    { id: 201, name: 'Regional Summer Hoops Tournament', organization: 'Regional Sports League', instructor: 'Tournament Director', contactNumber: '770-555-2002', contactEmail: 'tournaments@regional.com', campDetails: 'Summer tournament for competitive teams. Multiple divisions by age. Three games per day. Food court, spectator seating, brackets updated live.', state: 'GA', city: 'Atlanta, GA', startDate: 'July 1', endDate: 'July 7', duration: '1 week', price: '$250/team', level: 'Advanced', ageRanges: ['10-12', '12-14', '14-16', '16-18'], description: 'Regional tournament', rating: 4.7, reviews: 156, category: 'tournament' },
-    { id: 202, name: 'Local Youth Basketball Tournament', organization: 'City Parks Department', instructor: 'Tournament Director', contactNumber: '919-555-2003', contactEmail: 'tournament@cityparks.com', campDetails: 'Local community tournament for youth teams. Multiple age brackets. Single elimination format. Trophies for top finishers. Great experience for developing teams.', state: 'NC', city: 'Raleigh, NC', startDate: 'June 10', endDate: 'June 12', duration: '3 days', price: '$75/team', level: 'Beginner', ageRanges: ['8-10', '10-12', '12-14'], description: 'Local youth tournament', rating: 4.3, reviews: 38, category: 'tournament' },
-    { id: 300, name: 'Elite Youth Basketball League', organization: 'Youth Basketball League', instructor: 'League Commissioner', contactNumber: '888-555-3001', contactEmail: 'league@ybl.com', campDetails: 'Year-round competitive league. Professional organization, multiple divisions. Weekly games, standings, playoffs. Certified professional coaching.', state: 'CA', city: 'Los Angeles, CA', startDate: 'April 1', endDate: 'June 30', duration: '3 months', price: '$1200/team', level: 'Advanced', ageRanges: ['12-14', '14-16', '16-18'], description: 'Year-round league', rating: 4.7, reviews: 156, category: 'team' },
-    { id: 301, name: 'Local Youth Rec League', organization: 'City Recreation', instructor: 'League Coordinator', contactNumber: '919-555-3002', contactEmail: 'league@cityrec.com', campDetails: 'Community recreational league for all skill levels. Weekly games, team competition, fun atmosphere. Great for developing players and team chemistry.', state: 'NC', city: 'Chapel Hill, NC', startDate: 'May 1', endDate: 'July 31', duration: '3 months', price: '$400/team', level: 'Beginner', ageRanges: ['8-10', '10-12', '12-14'], description: 'Local rec league', rating: 4.5, reviews: 76, category: 'team' },
-    { id: 302, name: 'Competitive Spring League', organization: 'Regional Basketball Association', instructor: 'League Director', contactNumber: '770-555-3003', contactEmail: 'spring@regionalba.com', campDetails: 'Spring competitive league with solid competition. Teams compete in bracket format. Weekly games leading to playoffs. Experienced referees and coaches.', state: 'TX', city: 'Austin, TX', startDate: 'March 1', endDate: 'May 31', duration: '3 months', price: '$600/team', level: 'Intermediate', ageRanges: ['10-12', '12-14', '14-16'], description: 'Spring league', rating: 4.6, reviews: 94, category: 'team' },
-  ];
+  const [supportName, setSupportName] = useState('');
+  const [supportEmail, setSupportEmail] = useState('');
+  const [supportMsg, setSupportMsg] = useState('');
+  const [supportSent, setSupportSent] = useState(false);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  const getMockImageUrl = (id: number) => BBALL_IMAGES[id % BBALL_IMAGES.length];
+  const [newProgram, setNewProgram] = useState<Partial<Opportunity>>({ category: 'camps', level: 'Intermediate', ageRanges: [] });
+  const [newProgramImage, setNewProgramImage] = useState<string | null>(null);
+  const [programAdded, setProgramAdded] = useState(false);
 
-  const positions = ['PG', 'SG', 'SF', 'PF', 'C'];
-  const states = ['all', ...Array.from(new Set(opportunities.map(c => c.state)))];
-  const stateLabels: Record<string, string> = {
-    'all': 'All States', 'NC': 'North Carolina', 'CA': 'California', 'OH': 'Ohio',
-    'TX': 'Texas', 'NY': 'New York', 'GA': 'Georgia', 'MA': 'Massachusetts', 'FL': 'Florida',
-  };
+  const allPrograms = useMemo(() => [...userPrograms, ...SEED_OPPS], [userPrograms]);
 
-  const getCitiesForState = (state: string) => {
-    if (state === 'all') return opportunities.filter(o => o.category === selectedCategory).map(c => c.city);
-    return opportunities.filter(c => c.state === state && c.category === selectedCategory).map(c => c.city);
-  };
-
-  const citiesForState = getCitiesForState(selectedState);
-  const uniqueCities = ['all', ...Array.from(new Set(citiesForState))];
-
-  const dateRanges = [{ id: 'all', label: 'All Dates' }, { id: 'june', label: 'June' }, { id: 'july', label: 'July' }];
-  const priceRanges = [{ id: 'all', label: 'All Prices' }, { id: '0-200', label: 'Under $200' }, { id: '200-500', label: '$200-$500' }, { id: '500+', label: '$500+' }];
-  const ageRangeOptions = [{ id: 'all', label: 'All Ages' }, { id: '6-8', label: '6-8 years' }, { id: '8-10', label: '8-10 years' }, { id: '10-12', label: '10-12 years' }, { id: '12-14', label: '12-14 years' }, { id: '14-16', label: '14-16 years' }, { id: '16-18', label: '16-18 years' }];
+  const programReviews = (id: number) => reviews.filter(r => r.programId === id);
 
   const filteredOpportunities = useMemo(() => {
-    return opportunities.filter(opp => {
+    return allPrograms.filter(opp => {
       const matchesSearch = opp.name.toLowerCase().includes(searchQuery.toLowerCase()) || opp.organization.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesState = selectedState === 'all' || opp.state === selectedState;
       const matchesCity = selectedCity === 'all' || opp.city === selectedCity;
       const matchesAge = selectedAge === 'all' || opp.ageRanges.includes(selectedAge);
       const matchesCategory = opp.category === selectedCategory;
-
       let matchesDate = true;
       if (selectedDate === 'june') matchesDate = opp.startDate.includes('June');
       if (selectedDate === 'july') matchesDate = opp.startDate.includes('July');
-
+      if (selectedDate === 'august') matchesDate = opp.startDate.includes('August');
       let matchesPrice = true;
       const price = parseInt(opp.price.replace(/[^0-9]/g, ''));
       if (selectedPrice === '0-200') matchesPrice = price < 200;
       if (selectedPrice === '200-500') matchesPrice = price >= 200 && price < 500;
       if (selectedPrice === '500+') matchesPrice = price >= 500;
-
       return matchesSearch && matchesState && matchesCity && matchesAge && matchesDate && matchesPrice && matchesCategory;
     }).sort((a, b) => b.rating - a.rating);
-  }, [searchQuery, selectedState, selectedCity, selectedAge, selectedDate, selectedPrice, selectedCategory]);
+  }, [allPrograms, searchQuery, selectedState, selectedCity, selectedAge, selectedDate, selectedPrice, selectedCategory]);
+
+  const isLoggedIn = !!playerProfile || !!coachProfile || !!directorProfile;
+  const currentRole: 'player' | 'coach' | 'director' | null = playerProfile ? 'player' : coachProfile ? 'coach' : directorProfile ? 'director' : null;
+  const currentName = playerProfile?.name || coachProfile?.name || directorProfile?.name || '';
+  const unreadNotifications = notifications.filter(n => !n.read).length;
+  const unreadMessages = messages.filter(m => !m.read).length;
 
   const handleRegister = (e: React.FormEvent) => {
     e.preventDefault();
-    if (registerRole === 'player') {
-      setPlayerProfile(playerForm);
-      setCoachProfile(null);
-    } else {
-      setCoachProfile(coachForm);
-      setPlayerProfile(null);
-    }
-    setActiveTab('player-dashboard');
+    if (registerRole === 'player') { setPlayerProfile(playerForm); setCoachProfile(null); setDirectorProfile(null); }
+    else if (registerRole === 'coach') { setCoachProfile(coachForm); setPlayerProfile(null); setDirectorProfile(null); }
+    else { setDirectorProfile(directorForm); setPlayerProfile(null); setCoachProfile(null); }
+    setActiveTab('dashboard');
   };
 
   const handleProfilePictureUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       const reader = new FileReader();
-      reader.onload = (event) => {
-        if (event.target?.result) setProfilePicture(event.target.result as string);
-      };
+      reader.onload = (ev) => { if (ev.target?.result) setProfilePicture(ev.target.result as string); };
       reader.readAsDataURL(file);
     }
   };
@@ -246,800 +152,319 @@ export default function App() {
   const startEditProfile = () => {
     if (playerProfile) setProfileDraft({ ...playerProfile });
     if (coachProfile) setCoachDraft({ ...coachProfile });
+    if (directorProfile) setDirectorDraft({ ...directorProfile });
     setEditingProfile(true);
   };
   const saveProfile = () => {
     if (playerProfile && profileDraft) setPlayerProfile(profileDraft);
     if (coachProfile && coachDraft) setCoachProfile(coachDraft);
+    if (directorProfile && directorDraft) setDirectorProfile(directorDraft);
     setEditingProfile(false);
   };
-  const cancelEditProfile = () => {
-    setEditingProfile(false);
-    setProfileDraft(null);
-    setCoachDraft(null);
-  };
+  const startEditStats = () => { setStatsDraft({ ...playerStats }); setEditingStats(true); };
+  const saveStats = () => { setPlayerStats(statsDraft); setEditingStats(false); };
 
-  const startEditStats = () => {
-    setStatsDraft({ ...playerStats });
-    setEditingStats(true);
-  };
-  const saveStats = () => {
-    setPlayerStats(statsDraft);
-    setEditingStats(false);
-  };
-  const cancelEditStats = () => {
-    setStatsDraft(playerStats);
-    setEditingStats(false);
-  };
-
-  const unreadNotifications = notifications.filter(n => !n.read).length;
-  const unreadMessages = messages.filter(m => !m.read).length;
-
-  const markAllNotificationsRead = () => setNotifications(notifications.map(n => ({ ...n, read: true })));
-  const markMessageRead = (id: string) => setMessages(messages.map(m => m.id === id ? { ...m, read: true } : m));
-
-  const sendReply = () => {
-    if (!openMessage || !replyText.trim()) return;
-    setReplyText('');
-    setOpenMessage(null);
-  };
-
-  const programReviews = (id: number) => reviews.filter(r => r.programId === id);
+  const toggleSaved = (id: number) => setSavedIds(savedIds.includes(id) ? savedIds.filter(x => x !== id) : [...savedIds, id]);
 
   const submitReview = () => {
     if (!selectedCamp || !newReviewText.trim()) return;
-    const author = playerProfile?.name || coachProfile?.name || 'Anonymous';
+    const author = currentName || 'Anonymous';
     const review: Review = {
-      id: `r${Date.now()}`,
-      programId: selectedCamp.id,
-      author,
-      authorRole: newReviewRole,
-      rating: newReviewRating,
+      id: `r${Date.now()}`, programId: selectedCamp.id, author,
+      authorRole: newReviewRole, rating: newReviewRating,
       date: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
       text: newReviewText.trim(),
     };
     setReviews([review, ...reviews]);
-    setNewReviewText('');
-    setNewReviewRating(5);
+    setNewReviewText(''); setNewReviewRating(5);
+  };
+
+  const sendReply = () => {
+    if (!openMessage || !replyText.trim()) return;
+    setReplyText(''); setOpenMessage(null);
+    setMessages(messages.map(m => m.id === openMessage.id ? { ...m, read: true } : m));
+  };
+  const deleteMessage = (id: string) => { setMessages(messages.filter(m => m.id !== id)); if (openMessage?.id === id) setOpenMessage(null); };
+  const toggleLikeMessage = (id: string) => setMessages(messages.map(m => m.id === id ? { ...m, liked: !m.liked } : m));
+  const markRead = (id: string) => setMessages(messages.map(m => m.id === id ? { ...m, read: true } : m));
+
+  const sendNewMessage = () => {
+    if (!composeRecipient || !composeBody.trim() || !composeSubject.trim()) return;
+    const msg: Message = {
+      id: `m${Date.now()}`,
+      fromUserId: 'me', fromName: currentName || 'You',
+      toUserId: composeRecipient.id, toName: composeRecipient.name,
+      subject: composeSubject.trim(), body: composeBody.trim(),
+      date: 'Just now', read: true, liked: false,
+    };
+    setMessages([msg, ...messages]);
+    setComposing(false); setComposeRecipient(null); setComposeQuery(''); setComposeSubject(''); setComposeBody('');
+  };
+
+  const submitProgram = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!directorProfile) return;
+    const id = Date.now();
+    const opp: Opportunity = {
+      id,
+      name: newProgram.name || 'Untitled Program',
+      organization: directorProfile.organization,
+      instructor: directorProfile.name,
+      contactNumber: directorProfile.phone,
+      contactEmail: directorProfile.email,
+      campDetails: newProgram.description || '',
+      state: newProgram.state || '',
+      city: newProgram.city || '',
+      startDate: newProgram.startDate || '',
+      endDate: newProgram.endDate || '',
+      duration: newProgram.duration || '1 week',
+      price: newProgram.price || '$0',
+      level: (newProgram.level as Opportunity['level']) || 'Intermediate',
+      ageRanges: newProgram.ageRanges || [],
+      description: newProgram.description || '',
+      rating: 0, reviews: 0,
+      category: (newProgram.category as Opportunity['category']) || 'camps',
+      image: newProgramImage || BBALL_IMAGES[id % BBALL_IMAGES.length],
+    };
+    setUserPrograms([opp, ...userPrograms]);
+    setNewProgram({ category: 'camps', level: 'Intermediate', ageRanges: [] });
+    setNewProgramImage(null);
+    setProgramAdded(true);
+    setTimeout(() => setProgramAdded(false), 3000);
+  };
+
+  const submitSupport = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSupportSent(true);
+    setSupportName(''); setSupportEmail(''); setSupportMsg('');
+    setTimeout(() => setSupportSent(false), 4000);
   };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setSelectedCamp(null);
-        setShowNotifications(false);
-        setShowMessages(false);
-        setOpenMessage(null);
+        setSelectedCamp(null); setShowNotifications(false); setOpenMessage(null);
+        setComposing(false); setMobileMenuOpen(false);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const isLoggedIn = !!playerProfile || !!coachProfile;
-  const currentName = playerProfile?.name || coachProfile?.name || '';
-
   return (
-    <div className="min-h-screen bg-[#f5f6f8] font-sans">
-      <nav className="bg-[#0a0e1a] border-b border-[#1a2030] sticky top-0 z-50 text-white">
+    <div className="min-h-screen bg-[#fafaf7] font-sans text-[#0c1729]">
+      {/* NAV */}
+      <nav className="bg-[#0c1729] border-b border-black/20 sticky top-0 z-40 text-white shadow-lg">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center gap-8">
-              <div className="flex items-center gap-2 cursor-pointer" onClick={() => { setActiveTab('home'); setSelectedCamp(null); }}>
-                <span className="text-2xl">🏀</span>
-                <span className="text-xl font-extrabold tracking-tight uppercase">FindTheHoop</span>
-              </div>
+              <button onClick={() => { setActiveTab('home'); setSelectedCamp(null); }} className="flex items-center" aria-label="Home">
+                <Logo size={32} />
+              </button>
 
-              <div className="hidden md:flex items-center gap-1">
-                <button onClick={() => setActiveTab('home')} className={`px-4 py-2 text-sm font-bold uppercase tracking-wide transition rounded ${activeTab === 'home' ? 'text-orange-400' : 'text-gray-300 hover:text-white'}`}>Home</button>
-                <button onClick={() => setActiveTab('find')} className={`px-4 py-2 text-sm font-bold uppercase tracking-wide transition rounded ${activeTab === 'find' ? 'text-orange-400' : 'text-gray-300 hover:text-white'}`}>Find</button>
-                {isLoggedIn && <button onClick={() => setActiveTab('player-dashboard')} className={`px-4 py-2 text-sm font-bold uppercase tracking-wide transition rounded ${activeTab === 'player-dashboard' ? 'text-orange-400' : 'text-gray-300 hover:text-white'}`}>Dashboard</button>}
+              <div className="hidden lg:flex items-center gap-1">
+                <NavLink active={activeTab === 'home'} onClick={() => setActiveTab('home')}>Home</NavLink>
+                <NavLink active={activeTab === 'find'} onClick={() => setActiveTab('find')}>Find</NavLink>
+                <NavLink active={activeTab === 'vision'} onClick={() => setActiveTab('vision')}>Our Vision</NavLink>
+                <NavLink active={activeTab === 'support'} onClick={() => setActiveTab('support')}>Support</NavLink>
+                {isLoggedIn && <NavLink active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')}>Dashboard</NavLink>}
               </div>
             </div>
 
             <div className="flex items-center gap-2">
               {isLoggedIn ? (
                 <>
-                  <button onClick={() => { setShowNotifications(!showNotifications); setShowMessages(false); }} className="relative p-2 hover:bg-[#1a2030] rounded transition" aria-label="Notifications">
-                    <Bell className="w-5 h-5" />
-                    {unreadNotifications > 0 && <span className="absolute top-1 right-1 w-4 h-4 bg-orange-500 text-[10px] font-bold rounded-full flex items-center justify-center">{unreadNotifications}</span>}
-                  </button>
-                  <button onClick={() => { setShowMessages(!showMessages); setShowNotifications(false); }} className="relative p-2 hover:bg-[#1a2030] rounded transition" aria-label="Messages">
-                    <MessageCircle className="w-5 h-5" />
-                    {unreadMessages > 0 && <span className="absolute top-1 right-1 w-4 h-4 bg-orange-500 text-[10px] font-bold rounded-full flex items-center justify-center">{unreadMessages}</span>}
-                  </button>
-                  <div className="hidden sm:flex items-center gap-2 ml-2 pl-3 border-l border-[#1a2030]">
-                    {profilePicture ? (
-                      <img src={profilePicture} alt="me" className="w-8 h-8 rounded-full object-cover" />
-                    ) : (
-                      <div className="w-8 h-8 bg-gradient-to-br from-orange-400 to-red-500 rounded-full flex items-center justify-center text-xs font-bold">{currentName.charAt(0).toUpperCase() || '?'}</div>
+                  <div className="relative">
+                    <button onClick={() => setShowNotifications(!showNotifications)} className="relative p-2 hover:bg-white/10 rounded-lg transition" aria-label="Notifications">
+                      <Bell className="w-5 h-5" />
+                      {unreadNotifications > 0 && <span className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 bg-orange-500 text-[10px] font-bold rounded-full flex items-center justify-center">{unreadNotifications}</span>}
+                    </button>
+                    {showNotifications && (
+                      <div className="absolute right-0 top-full mt-2 w-[360px] max-w-[calc(100vw-2rem)] bg-white text-gray-900 shadow-2xl rounded-xl border border-gray-200 z-50 overflow-hidden">
+                        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 bg-gray-50">
+                          <h3 className="font-bold text-base">Notifications</h3>
+                          <div className="flex items-center gap-2">
+                            {unreadNotifications > 0 && <button onClick={() => setNotifications(notifications.map(n => ({ ...n, read: true })))} className="text-xs text-orange-600 font-semibold hover:underline">Mark all read</button>}
+                            <button onClick={() => setShowNotifications(false)} className="p-1 hover:bg-gray-200 rounded"><X className="w-4 h-4" /></button>
+                          </div>
+                        </div>
+                        <div className="max-h-96 overflow-y-auto">
+                          {notifications.length === 0 ? (
+                            <div className="p-8 text-center"><Bell className="w-10 h-10 text-gray-300 mx-auto mb-3" /><p className="text-gray-500 text-sm">No notifications yet</p></div>
+                          ) : notifications.map(n => (
+                            <div key={n.id} className={`p-4 border-b border-gray-100 hover:bg-gray-50 ${!n.read ? 'bg-orange-50/40' : ''}`}>
+                              <div className="flex items-start justify-between gap-2 mb-1">
+                                <h4 className="text-sm font-bold">{n.title}</h4>
+                                {!n.read && <span className="w-2 h-2 bg-orange-500 rounded-full mt-1 flex-shrink-0"></span>}
+                              </div>
+                              <p className="text-sm text-gray-600 mb-1">{n.body}</p>
+                              <p className="text-xs text-gray-400">{n.date}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
                     )}
-                    <span className="text-sm font-semibold">{currentName}</span>
                   </div>
+
+                  <button onClick={() => { setActiveTab('messages'); setShowNotifications(false); }} className="relative p-2 hover:bg-white/10 rounded-lg transition" aria-label="Messages">
+                    <MessageCircle className="w-5 h-5" />
+                    {unreadMessages > 0 && <span className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 bg-orange-500 text-[10px] font-bold rounded-full flex items-center justify-center">{unreadMessages}</span>}
+                  </button>
+
+                  <button onClick={() => setActiveTab('dashboard')} className="hidden sm:flex items-center gap-2 ml-2 pl-3 border-l border-white/10 hover:bg-white/5 -mx-2 px-3 py-1.5 rounded-lg transition" aria-label="Open dashboard">
+                    {profilePicture ? <img src={profilePicture} alt="me" className="w-8 h-8 rounded-full object-cover ring-2 ring-orange-500/40" /> : <div className="w-8 h-8 bg-gradient-to-br from-orange-400 to-orange-600 rounded-full flex items-center justify-center text-xs font-bold ring-2 ring-orange-500/40">{currentName.charAt(0).toUpperCase() || '?'}</div>}
+                    <div className="hidden md:flex flex-col leading-tight">
+                      <span className="text-sm font-bold">{currentName.split(' ')[0]}</span>
+                      <span className="text-[10px] uppercase tracking-wide text-orange-300">{currentRole}</span>
+                    </div>
+                  </button>
                 </>
               ) : (
-                <button onClick={() => setActiveTab('player-register')} className="hidden sm:inline-flex items-center px-5 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold uppercase tracking-wide rounded transition">Sign Up</button>
+                <button onClick={() => setActiveTab('register')} className="hidden sm:inline-flex items-center px-5 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold uppercase tracking-wide rounded-lg transition shadow-lg shadow-orange-500/30">Sign Up</button>
               )}
 
-              <button className="md:hidden p-2 hover:bg-[#1a2030] rounded" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+              <button className="lg:hidden p-2 hover:bg-white/10 rounded-lg" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
                 <Menu className="w-6 h-6" />
               </button>
             </div>
           </div>
 
           {mobileMenuOpen && (
-            <div className="md:hidden pb-4 space-y-1 border-t border-[#1a2030] pt-2">
-              <button onClick={() => { setActiveTab('home'); setMobileMenuOpen(false); }} className="block w-full text-left px-4 py-2 text-sm font-bold uppercase text-gray-200 hover:bg-[#1a2030] rounded">Home</button>
-              <button onClick={() => { setActiveTab('find'); setMobileMenuOpen(false); }} className="block w-full text-left px-4 py-2 text-sm font-bold uppercase text-gray-200 hover:bg-[#1a2030] rounded">Find</button>
-              {!isLoggedIn && <button onClick={() => { setActiveTab('player-register'); setMobileMenuOpen(false); }} className="block w-full text-left px-4 py-2 text-sm font-bold uppercase text-gray-200 hover:bg-[#1a2030] rounded">Sign Up</button>}
-              {isLoggedIn && <button onClick={() => { setActiveTab('player-dashboard'); setMobileMenuOpen(false); }} className="block w-full text-left px-4 py-2 text-sm font-bold uppercase text-gray-200 hover:bg-[#1a2030] rounded">Dashboard</button>}
+            <div className="lg:hidden pb-4 space-y-1 border-t border-white/10 pt-2">
+              {(['home', 'find', 'vision', 'support'] as Tab[]).map(t => (
+                <button key={t} onClick={() => { setActiveTab(t); setMobileMenuOpen(false); }} className="block w-full text-left px-4 py-2 text-sm font-bold uppercase text-gray-200 hover:bg-white/10 rounded">{t === 'vision' ? 'Our Vision' : t}</button>
+              ))}
+              {!isLoggedIn && <button onClick={() => { setActiveTab('register'); setMobileMenuOpen(false); }} className="block w-full text-left px-4 py-2 text-sm font-bold uppercase text-orange-300 hover:bg-white/10 rounded">Sign Up</button>}
+              {isLoggedIn && <button onClick={() => { setActiveTab('dashboard'); setMobileMenuOpen(false); }} className="block w-full text-left px-4 py-2 text-sm font-bold uppercase text-gray-200 hover:bg-white/10 rounded">Dashboard</button>}
             </div>
           )}
         </div>
-
-        {showNotifications && (
-          <div className="absolute right-4 sm:right-8 top-16 w-[360px] max-w-[calc(100vw-2rem)] bg-white text-gray-900 shadow-2xl rounded-lg border border-gray-200 z-50">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
-              <h3 className="font-bold text-base">Notifications</h3>
-              <div className="flex items-center gap-2">
-                {unreadNotifications > 0 && <button onClick={markAllNotificationsRead} className="text-xs text-orange-600 font-semibold hover:underline">Mark all read</button>}
-                <button onClick={() => setShowNotifications(false)} className="p-1 hover:bg-gray-100 rounded"><X className="w-4 h-4" /></button>
-              </div>
-            </div>
-            <div className="max-h-96 overflow-y-auto">
-              {notifications.length === 0 ? (
-                <div className="p-8 text-center">
-                  <Bell className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-                  <p className="text-gray-500 text-sm">No notifications yet</p>
-                </div>
-              ) : (
-                notifications.map(n => (
-                  <div key={n.id} className={`p-4 border-b border-gray-100 hover:bg-gray-50 ${!n.read ? 'bg-orange-50/40' : ''}`}>
-                    <div className="flex items-start justify-between gap-2 mb-1">
-                      <h4 className="text-sm font-bold">{n.title}</h4>
-                      {!n.read && <span className="w-2 h-2 bg-orange-500 rounded-full mt-1 flex-shrink-0"></span>}
-                    </div>
-                    <p className="text-sm text-gray-600 mb-1">{n.body}</p>
-                    <p className="text-xs text-gray-400">{n.date}</p>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        )}
-
-        {showMessages && (
-          <div className="absolute right-4 sm:right-8 top-16 w-[360px] max-w-[calc(100vw-2rem)] bg-white text-gray-900 shadow-2xl rounded-lg border border-gray-200 z-50">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
-              <h3 className="font-bold text-base">Messages</h3>
-              <button onClick={() => setShowMessages(false)} className="p-1 hover:bg-gray-100 rounded"><X className="w-4 h-4" /></button>
-            </div>
-            <div className="max-h-96 overflow-y-auto">
-              {messages.length === 0 ? (
-                <div className="p-8 text-center">
-                  <MessageCircle className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-                  <p className="text-gray-500 text-sm">No messages yet</p>
-                </div>
-              ) : (
-                messages.map(m => (
-                  <button key={m.id} onClick={() => { setOpenMessage(m); markMessageRead(m.id); setShowMessages(false); }} className={`w-full text-left p-4 border-b border-gray-100 hover:bg-gray-50 ${!m.read ? 'bg-orange-50/40' : ''}`}>
-                    <div className="flex items-start justify-between gap-2 mb-1">
-                      <h4 className="text-sm font-bold">{m.from}</h4>
-                      {!m.read && <span className="w-2 h-2 bg-orange-500 rounded-full mt-1 flex-shrink-0"></span>}
-                    </div>
-                    <p className="text-sm text-gray-600 truncate">{m.preview}</p>
-                    <p className="text-xs text-gray-400 mt-1">{m.date}</p>
-                  </button>
-                ))
-              )}
-            </div>
-          </div>
-        )}
       </nav>
 
+      {/* HOME */}
       {activeTab === 'home' && (
-        <>
-          <div className="relative bg-[#0a0e1a] text-white overflow-hidden">
-            <div className="absolute inset-0 opacity-30">
-              <img src={HERO_IMAGE} alt="" className="w-full h-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0a0e1a] via-[#0a0e1a]/80 to-transparent"></div>
-            </div>
-            <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-32">
-              <div className="max-w-3xl">
-                <div className="inline-block px-3 py-1 bg-orange-500/20 text-orange-300 text-xs font-bold uppercase tracking-widest rounded mb-6">Built for Hoopers</div>
-                <h1 className="text-4xl sm:text-5xl lg:text-7xl font-black leading-tight mb-6 uppercase tracking-tight">Find Your Game.<br/><span className="text-orange-500">Find The Hoop.</span></h1>
-                <p className="text-lg sm:text-xl text-gray-300 mb-8 leading-relaxed max-w-2xl">The all-in-one platform connecting players, parents, and coaches with elite camps, tournaments, and teams across the country.</p>
-
-                <div className="flex gap-2 mb-10 max-w-xl">
-                  <div className="flex-1 relative">
-                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                    <input type="text" placeholder="Search camps, tournaments, teams..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full pl-12 pr-4 py-4 bg-white text-gray-900 placeholder-gray-500 rounded focus:outline-none focus:ring-2 focus:ring-orange-500 transition" />
-                  </div>
-                  <button onClick={() => setActiveTab('find')} className="px-6 sm:px-8 py-4 bg-orange-500 hover:bg-orange-600 text-white font-bold uppercase tracking-wide rounded transition">Search</button>
-                </div>
-
-                <div className="grid grid-cols-3 gap-6 max-w-xl">
-                  <div><p className="text-3xl sm:text-4xl font-black text-orange-500">2,847</p><p className="text-xs sm:text-sm text-gray-400 mt-1 uppercase tracking-wide">Programs</p></div>
-                  <div><p className="text-3xl sm:text-4xl font-black text-orange-500">48</p><p className="text-xs sm:text-sm text-gray-400 mt-1 uppercase tracking-wide">States</p></div>
-                  <div><p className="text-3xl sm:text-4xl font-black text-orange-500">15K+</p><p className="text-xs sm:text-sm text-gray-400 mt-1 uppercase tracking-wide">Athletes</p></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-            <div className="flex items-end justify-between mb-10 flex-wrap gap-4">
-              <div>
-                <h2 className="text-3xl sm:text-4xl font-black text-gray-900 mb-2 uppercase tracking-tight">Featured Programs</h2>
-                <p className="text-gray-600">Top-rated camps, tournaments, and teams</p>
-              </div>
-              <button onClick={() => setActiveTab('find')} className="text-sm font-bold text-orange-600 hover:text-orange-700 uppercase tracking-wide flex items-center gap-1">View all <ChevronRight className="w-4 h-4" /></button>
-            </div>
-
-            <div className="flex gap-2 mb-8 overflow-x-auto pb-2">
-              {['camps', 'tournament', 'team'].map(cat => (
-                <button key={cat} onClick={() => setSelectedCategory(cat)} className={`px-5 py-2.5 rounded text-sm font-bold uppercase tracking-wide whitespace-nowrap transition ${selectedCategory === cat ? 'bg-[#0a0e1a] text-white' : 'bg-white text-gray-700 border border-gray-200 hover:border-gray-400'}`}>
-                  {cat === 'tournament' ? 'Tournaments' : cat === 'team' ? 'Teams' : 'Camps'}
-                </button>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {opportunities.filter(o => o.category === selectedCategory).slice(0, 6).map((program) => (
-                <ProgramCard key={program.id} program={program} onClick={() => setSelectedCamp(program)} getMockImageUrl={getMockImageUrl} />
-              ))}
-            </div>
-          </div>
-
-          <div className="bg-white py-16 border-y border-gray-200">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <h2 className="text-3xl sm:text-4xl font-black text-gray-900 text-center mb-12 uppercase tracking-tight">Why FindTheHoop</h2>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                <div className="text-center p-6">
-                  <div className="w-14 h-14 bg-orange-500 rounded flex items-center justify-center mx-auto mb-5">
-                    <Trophy className="w-7 h-7 text-white" />
-                  </div>
-                  <h3 className="text-xl font-bold text-gray-900 mb-3 uppercase tracking-wide">Elite Programs</h3>
-                  <p className="text-gray-600">Train with NBA players, college coaches, and top-rated instructors from across the nation.</p>
-                </div>
-
-                <div className="text-center p-6">
-                  <div className="w-14 h-14 bg-orange-500 rounded flex items-center justify-center mx-auto mb-5">
-                    <MapPin className="w-7 h-7 text-white" />
-                  </div>
-                  <h3 className="text-xl font-bold text-gray-900 mb-3 uppercase tracking-wide">Local & National</h3>
-                  <p className="text-gray-600">Affordable programs in your area or elite opportunities across all 50 states.</p>
-                </div>
-
-                <div className="text-center p-6">
-                  <div className="w-14 h-14 bg-orange-500 rounded flex items-center justify-center mx-auto mb-5">
-                    <Users className="w-7 h-7 text-white" />
-                  </div>
-                  <h3 className="text-xl font-bold text-gray-900 mb-3 uppercase tracking-wide">Community Driven</h3>
-                  <p className="text-gray-600">Real reviews from players and parents. Connect with coaches. Find your team.</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-[#0a0e1a] py-16">
-            <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-              <h2 className="text-3xl sm:text-5xl font-black text-white mb-4 uppercase tracking-tight">Ready to Hoop?</h2>
-              <p className="text-lg text-gray-400 mb-8">Join thousands of players, parents, and coaches finding their perfect program.</p>
-              <button onClick={() => setActiveTab('find')} className="inline-flex items-center gap-2 px-8 py-4 bg-orange-500 hover:bg-orange-600 text-white font-bold uppercase tracking-wide rounded transition">
-                Explore Programs <ChevronRight className="w-5 h-5" />
-              </button>
-            </div>
-          </div>
-        </>
+        <Home setActiveTab={setActiveTab} searchQuery={searchQuery} setSearchQuery={setSearchQuery} selectedCategory={selectedCategory} setSelectedCategory={setSelectedCategory} programs={allPrograms} onSelect={(p) => setSelectedCamp(p)} savedIds={savedIds} toggleSaved={toggleSaved} />
       )}
 
+      {/* FIND */}
       {activeTab === 'find' && (
-        <>
-          <div className="bg-white border-b border-gray-200">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-              <div className="flex gap-3 mb-5 flex-col sm:flex-row">
-                <div className="flex-1 relative">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <input type="text" placeholder="Search programs..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded text-gray-900 placeholder-gray-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition" />
-                </div>
-                <button onClick={() => setShowFilters(!showFilters)} className="px-5 py-3 bg-[#0a0e1a] text-white text-sm font-bold uppercase tracking-wide rounded hover:bg-[#1a2030] transition flex items-center gap-2 whitespace-nowrap">
-                  <Filter className="w-4 h-4" />
-                  Filters
-                </button>
-              </div>
-
-              <div className="flex gap-2 overflow-x-auto pb-1">
-                {['camps', 'tournament', 'team'].map(cat => (
-                  <button key={cat} onClick={() => { setSelectedCategory(cat); setSelectedCity('all'); }} className={`px-4 py-2 rounded text-sm font-bold uppercase tracking-wide whitespace-nowrap transition ${selectedCategory === cat ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
-                    {cat === 'tournament' ? 'Tournaments' : cat === 'team' ? 'Teams' : 'Camps'}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {showFilters && (
-              <div className="border-t border-gray-200 bg-gray-50 px-4 sm:px-6 lg:px-8 py-5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                  <FilterSelect label="State" value={selectedState} onChange={(v) => { setSelectedState(v); setSelectedCity('all'); }} options={states.map(s => ({ id: s, label: stateLabels[s] || s }))} />
-                  <FilterSelect label="City" value={selectedCity} onChange={setSelectedCity} options={uniqueCities.map(c => ({ id: c, label: c === 'all' ? 'All Cities' : c }))} />
-                  <FilterSelect label="Age" value={selectedAge} onChange={setSelectedAge} options={ageRangeOptions.map(a => ({ id: a.id, label: a.label }))} />
-                  <FilterSelect label="Month" value={selectedDate} onChange={setSelectedDate} options={dateRanges.map(d => ({ id: d.id, label: d.label }))} />
-                  <FilterSelect label="Price" value={selectedPrice} onChange={setSelectedPrice} options={priceRanges.map(p => ({ id: p.id, label: p.label }))} />
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-            <h2 className="text-2xl font-black text-gray-900 mb-1 uppercase tracking-tight">{filteredOpportunities.length} Programs</h2>
-            <p className="text-gray-600 mb-8">{searchQuery ? `Results for "${searchQuery}"` : `Showing ${selectedCategory} in all locations`}</p>
-
-            {filteredOpportunities.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredOpportunities.map((program) => (
-                  <ProgramCard key={program.id} program={program} onClick={() => setSelectedCamp(program)} getMockImageUrl={getMockImageUrl} />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-16 bg-white rounded-lg border border-gray-200">
-                <Zap className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-xl font-bold text-gray-900 mb-2">No Programs Found</h3>
-                <p className="text-gray-600">Try adjusting your filters</p>
-              </div>
-            )}
-          </div>
-        </>
+        <FindPage
+          searchQuery={searchQuery} setSearchQuery={setSearchQuery}
+          selectedState={selectedState} setSelectedState={setSelectedState}
+          selectedCity={selectedCity} setSelectedCity={setSelectedCity}
+          selectedDate={selectedDate} setSelectedDate={setSelectedDate}
+          selectedPrice={selectedPrice} setSelectedPrice={setSelectedPrice}
+          selectedAge={selectedAge} setSelectedAge={setSelectedAge}
+          selectedCategory={selectedCategory} setSelectedCategory={setSelectedCategory}
+          showFilters={showFilters} setShowFilters={setShowFilters}
+          filteredOpportunities={filteredOpportunities}
+          onSelect={(p) => setSelectedCamp(p)}
+          savedIds={savedIds} toggleSaved={toggleSaved}
+        />
       )}
 
-      {activeTab === 'player-register' && (
-        <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="bg-white border border-gray-200 rounded-lg p-8 shadow-sm">
-            <h2 className="text-3xl font-black text-gray-900 mb-2 uppercase tracking-tight">Create Your Account</h2>
-            <p className="text-gray-600 mb-6">Join FindTheHoop and connect to opportunities</p>
+      {/* VISION */}
+      {activeTab === 'vision' && <VisionPage setActiveTab={setActiveTab} />}
 
-            <div className="grid grid-cols-2 gap-3 mb-8">
-              <button onClick={() => setRegisterRole('player')} className={`p-5 border-2 rounded-lg text-left transition ${registerRole === 'player' ? 'border-orange-500 bg-orange-50' : 'border-gray-200 hover:border-gray-400'}`}>
-                <User className={`w-6 h-6 mb-2 ${registerRole === 'player' ? 'text-orange-600' : 'text-gray-500'}`} />
-                <h3 className="font-bold text-gray-900 mb-1">Player</h3>
-                <p className="text-sm text-gray-600">Find camps, tournaments, and teams</p>
-              </button>
-              <button onClick={() => setRegisterRole('coach')} className={`p-5 border-2 rounded-lg text-left transition ${registerRole === 'coach' ? 'border-orange-500 bg-orange-50' : 'border-gray-200 hover:border-gray-400'}`}>
-                <Briefcase className={`w-6 h-6 mb-2 ${registerRole === 'coach' ? 'text-orange-600' : 'text-gray-500'}`} />
-                <h3 className="font-bold text-gray-900 mb-1">Coach</h3>
-                <p className="text-sm text-gray-600">Recruit players and manage your team</p>
-              </button>
-            </div>
-
-            <form onSubmit={handleRegister} className="space-y-5">
-              {registerRole === 'player' ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <Input label="Full Name *" required value={playerForm.name} onChange={(v) => setPlayerForm({ ...playerForm, name: v })} placeholder="John Smith" />
-                  <Input label="Email *" type="email" required value={playerForm.email} onChange={(v) => setPlayerForm({ ...playerForm, email: v })} placeholder="john@example.com" />
-                  <Input label="Phone *" type="tel" required value={playerForm.phone} onChange={(v) => setPlayerForm({ ...playerForm, phone: v })} placeholder="555-123-4567" />
-                  <Input label="Location *" required value={playerForm.location} onChange={(v) => setPlayerForm({ ...playerForm, location: v })} placeholder="City, State" />
-                  <div>
-                    <label className="block text-sm font-bold text-gray-900 mb-2">Position *</label>
-                    <select required value={playerForm.position} onChange={(e) => setPlayerForm({ ...playerForm, position: e.target.value })} className="w-full px-4 py-3 border border-gray-300 rounded text-gray-900 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition">
-                      <option value="">Select Position</option>
-                      {positions.map(pos => <option key={pos} value={pos}>{pos}</option>)}
-                    </select>
-                  </div>
-                  <Input label="Age *" type="number" required value={playerForm.age} onChange={(v) => setPlayerForm({ ...playerForm, age: v })} placeholder="14" />
-                  <Input label="Height (inches) *" type="number" required value={playerForm.height} onChange={(v) => setPlayerForm({ ...playerForm, height: v })} placeholder="70" />
-                  <Input label="Weight (lbs) *" type="number" required value={playerForm.weight} onChange={(v) => setPlayerForm({ ...playerForm, weight: v })} placeholder="180" />
-                  <div className="sm:col-span-2">
-                    <Input label="School" value={playerForm.school} onChange={(v) => setPlayerForm({ ...playerForm, school: v })} placeholder="High School Name" />
-                  </div>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <Input label="Full Name *" required value={coachForm.name} onChange={(v) => setCoachForm({ ...coachForm, name: v })} placeholder="Coach John Smith" />
-                  <Input label="Email *" type="email" required value={coachForm.email} onChange={(v) => setCoachForm({ ...coachForm, email: v })} placeholder="coach@team.com" />
-                  <Input label="Phone *" type="tel" required value={coachForm.phone} onChange={(v) => setCoachForm({ ...coachForm, phone: v })} placeholder="555-123-4567" />
-                  <Input label="Location *" required value={coachForm.location} onChange={(v) => setCoachForm({ ...coachForm, location: v })} placeholder="City, State" />
-                  <Input label="Team / Organization *" required value={coachForm.team} onChange={(v) => setCoachForm({ ...coachForm, team: v })} placeholder="Carolina Hoops Elite" />
-                  <Input label="Years of Experience *" type="number" required value={coachForm.experience} onChange={(v) => setCoachForm({ ...coachForm, experience: v })} placeholder="10" />
-                  <div className="sm:col-span-2">
-                    <label className="block text-sm font-bold text-gray-900 mb-2">Coaching Bio</label>
-                    <textarea value={coachForm.bio} onChange={(e) => setCoachForm({ ...coachForm, bio: e.target.value })} rows={3} className="w-full px-4 py-3 border border-gray-300 rounded text-gray-900 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition" placeholder="Tell us about your coaching background, philosophy, and notable achievements." />
-                  </div>
-                </div>
-              )}
-
-              <button type="submit" className="w-full py-4 px-6 bg-orange-500 hover:bg-orange-600 text-white font-bold uppercase tracking-wide rounded transition">Create Account</button>
-            </form>
-          </div>
-        </div>
+      {/* SUPPORT */}
+      {activeTab === 'support' && (
+        <SupportPage openFaq={openFaq} setOpenFaq={setOpenFaq} supportName={supportName} setSupportName={setSupportName} supportEmail={supportEmail} setSupportEmail={setSupportEmail} supportMsg={supportMsg} setSupportMsg={setSupportMsg} supportSent={supportSent} submitSupport={submitSupport} />
       )}
 
-      {activeTab === 'player-dashboard' && isLoggedIn && (
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div className="md:col-span-1">
-              <div className="bg-white border border-gray-200 rounded-lg p-6 sticky top-20">
-                <div className="relative w-24 h-24 mx-auto mb-4 group">
-                  {profilePicture ? (
-                    <img src={profilePicture} alt="profile" className="w-24 h-24 rounded-full object-cover" />
-                  ) : (
-                    <div className="w-24 h-24 bg-gradient-to-br from-orange-400 to-red-500 rounded-full flex items-center justify-center text-3xl font-black text-white">
-                      {currentName.charAt(0).toUpperCase()}
-                    </div>
-                  )}
-                  <label className="absolute bottom-0 right-0 w-8 h-8 bg-[#0a0e1a] hover:bg-[#1a2030] rounded-full flex items-center justify-center cursor-pointer border-2 border-white">
-                    <Camera className="w-4 h-4 text-white" />
-                    <input type="file" accept="image/*" onChange={handleProfilePictureUpload} className="hidden" />
-                  </label>
-                </div>
-                <h3 className="text-lg font-bold text-gray-900 text-center mb-1">{currentName}</h3>
-                <p className="text-sm text-gray-600 text-center mb-4">
-                  {playerProfile ? `${playerProfile.position} • ${playerProfile.age} yrs` : coachProfile ? `Coach • ${coachProfile.experience} yrs exp` : ''}
-                </p>
-
-                <div className="space-y-1 border-t border-gray-200 pt-4">
-                  <button onClick={() => { setShowNotifications(true); setShowMessages(false); }} className="w-full flex items-center justify-between px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition">
-                    <span className="flex items-center gap-2"><Bell className="w-4 h-4" /> Notifications</span>
-                    {unreadNotifications > 0 && <span className="bg-orange-500 text-white text-xs px-2 py-0.5 rounded-full font-bold">{unreadNotifications}</span>}
-                  </button>
-                  <button onClick={() => { setShowMessages(true); setShowNotifications(false); }} className="w-full flex items-center justify-between px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition">
-                    <span className="flex items-center gap-2"><MessageCircle className="w-4 h-4" /> Messages</span>
-                    {unreadMessages > 0 && <span className="bg-orange-500 text-white text-xs px-2 py-0.5 rounded-full font-bold">{unreadMessages}</span>}
-                  </button>
-                </div>
-
-                <div className="border-t border-gray-200 pt-3 mt-3">
-                  <button onClick={() => { setPlayerProfile(null); setCoachProfile(null); setProfilePicture(null); setActiveTab('home'); }} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded transition">
-                    <LogOut className="w-4 h-4" /> Logout
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div className="md:col-span-3 space-y-6">
-              <div className="bg-white border border-gray-200 rounded-lg p-6">
-                <div className="flex items-center justify-between mb-5">
-                  <h2 className="text-xl font-black text-gray-900 uppercase tracking-tight">{playerProfile ? 'Player Profile' : 'Coach Profile'}</h2>
-                  {!editingProfile ? (
-                    <button onClick={startEditProfile} className="flex items-center gap-1 px-3 py-1.5 text-sm font-bold text-orange-600 hover:bg-orange-50 rounded transition">
-                      <Edit2 className="w-4 h-4" /> Edit
-                    </button>
-                  ) : (
-                    <div className="flex gap-2">
-                      <button onClick={cancelEditProfile} className="px-3 py-1.5 text-sm font-bold text-gray-600 hover:bg-gray-100 rounded transition">Cancel</button>
-                      <button onClick={saveProfile} className="flex items-center gap-1 px-3 py-1.5 text-sm font-bold bg-orange-500 hover:bg-orange-600 text-white rounded transition">
-                        <Check className="w-4 h-4" /> Save
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {playerProfile && !editingProfile && (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                    <ProfileField label="Position" value={playerProfile.position} />
-                    <ProfileField label="Height" value={`${playerProfile.height}"`} />
-                    <ProfileField label="Weight" value={`${playerProfile.weight} lbs`} />
-                    <ProfileField label="Age" value={playerProfile.age} />
-                    <ProfileField label="Email" value={playerProfile.email} />
-                    <ProfileField label="Phone" value={playerProfile.phone} />
-                    <ProfileField label="Location" value={playerProfile.location} />
-                    <ProfileField label="School" value={playerProfile.school || '—'} />
-                  </div>
-                )}
-                {playerProfile && editingProfile && profileDraft && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <Input label="Name" value={profileDraft.name} onChange={(v) => setProfileDraft({ ...profileDraft, name: v })} />
-                    <Input label="Email" value={profileDraft.email} onChange={(v) => setProfileDraft({ ...profileDraft, email: v })} />
-                    <Input label="Phone" value={profileDraft.phone} onChange={(v) => setProfileDraft({ ...profileDraft, phone: v })} />
-                    <Input label="Location" value={profileDraft.location} onChange={(v) => setProfileDraft({ ...profileDraft, location: v })} />
-                    <div>
-                      <label className="block text-sm font-bold text-gray-900 mb-2">Position</label>
-                      <select value={profileDraft.position} onChange={(e) => setProfileDraft({ ...profileDraft, position: e.target.value })} className="w-full px-4 py-3 border border-gray-300 rounded text-gray-900 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition">
-                        {positions.map(pos => <option key={pos} value={pos}>{pos}</option>)}
-                      </select>
-                    </div>
-                    <Input label="Age" type="number" value={profileDraft.age} onChange={(v) => setProfileDraft({ ...profileDraft, age: v })} />
-                    <Input label="Height (in)" type="number" value={profileDraft.height} onChange={(v) => setProfileDraft({ ...profileDraft, height: v })} />
-                    <Input label="Weight (lbs)" type="number" value={profileDraft.weight} onChange={(v) => setProfileDraft({ ...profileDraft, weight: v })} />
-                    <div className="sm:col-span-2">
-                      <Input label="School" value={profileDraft.school} onChange={(v) => setProfileDraft({ ...profileDraft, school: v })} />
-                    </div>
-                  </div>
-                )}
-
-                {coachProfile && !editingProfile && (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                    <ProfileField label="Team" value={coachProfile.team} />
-                    <ProfileField label="Experience" value={`${coachProfile.experience} yrs`} />
-                    <ProfileField label="Location" value={coachProfile.location} />
-                    <ProfileField label="Email" value={coachProfile.email} />
-                    <ProfileField label="Phone" value={coachProfile.phone} />
-                    <div className="col-span-2 sm:col-span-3">
-                      <ProfileField label="Bio" value={coachProfile.bio || '—'} />
-                    </div>
-                  </div>
-                )}
-                {coachProfile && editingProfile && coachDraft && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <Input label="Name" value={coachDraft.name} onChange={(v) => setCoachDraft({ ...coachDraft, name: v })} />
-                    <Input label="Email" value={coachDraft.email} onChange={(v) => setCoachDraft({ ...coachDraft, email: v })} />
-                    <Input label="Phone" value={coachDraft.phone} onChange={(v) => setCoachDraft({ ...coachDraft, phone: v })} />
-                    <Input label="Location" value={coachDraft.location} onChange={(v) => setCoachDraft({ ...coachDraft, location: v })} />
-                    <Input label="Team" value={coachDraft.team} onChange={(v) => setCoachDraft({ ...coachDraft, team: v })} />
-                    <Input label="Experience (yrs)" type="number" value={coachDraft.experience} onChange={(v) => setCoachDraft({ ...coachDraft, experience: v })} />
-                    <div className="sm:col-span-2">
-                      <label className="block text-sm font-bold text-gray-900 mb-2">Bio</label>
-                      <textarea value={coachDraft.bio} onChange={(e) => setCoachDraft({ ...coachDraft, bio: e.target.value })} rows={3} className="w-full px-4 py-3 border border-gray-300 rounded text-gray-900 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition" />
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {playerProfile && (
-                <div className="bg-white border border-gray-200 rounded-lg p-6">
-                  <div className="flex items-center justify-between mb-5">
-                    <h2 className="text-xl font-black text-gray-900 uppercase tracking-tight">Player Stats</h2>
-                    {!editingStats ? (
-                      <button onClick={startEditStats} className="flex items-center gap-1 px-3 py-1.5 text-sm font-bold text-orange-600 hover:bg-orange-50 rounded transition">
-                        <Edit2 className="w-4 h-4" /> Edit
-                      </button>
-                    ) : (
-                      <div className="flex gap-2">
-                        <button onClick={cancelEditStats} className="px-3 py-1.5 text-sm font-bold text-gray-600 hover:bg-gray-100 rounded transition">Cancel</button>
-                        <button onClick={saveStats} className="flex items-center gap-1 px-3 py-1.5 text-sm font-bold bg-orange-500 hover:bg-orange-600 text-white rounded transition">
-                          <Check className="w-4 h-4" /> Save
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                    {(['pointsPerGame', 'assistsPerGame', 'reboundsPerGame', 'fieldGoalPercent'] as const).map((key) => {
-                      const labels: Record<string, string> = {
-                        pointsPerGame: 'PTS/G', assistsPerGame: 'AST/G', reboundsPerGame: 'REB/G', fieldGoalPercent: 'FG %',
-                      };
-                      return editingStats ? (
-                        <div key={key}>
-                          <label className="block text-xs font-bold text-gray-600 mb-2 uppercase">{labels[key]}</label>
-                          <input type="number" value={statsDraft[key]} onChange={(e) => setStatsDraft({ ...statsDraft, [key]: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded text-gray-900 focus:outline-none focus:border-orange-500" placeholder="0" />
-                        </div>
-                      ) : (
-                        <div key={key} className="bg-gray-50 rounded p-4">
-                          <p className="text-xs font-bold text-gray-600 uppercase mb-1">{labels[key]}</p>
-                          <p className="text-2xl font-black text-gray-900">{playerStats[key] || '—'}</p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              <div className="bg-white border border-gray-200 rounded-lg p-6">
-                <h2 className="text-xl font-black text-gray-900 mb-5 uppercase tracking-tight">Film & Highlights</h2>
-                <label className="block border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:bg-gray-50 transition cursor-pointer">
-                  <Upload className="w-10 h-10 text-gray-400 mx-auto mb-3" />
-                  <p className="text-gray-900 font-bold mb-1">Upload Game Footage</p>
-                  <p className="text-sm text-gray-600 mb-4">Click to add highlight reels and game film</p>
-                  <input type="file" onChange={(e) => { if (e.target.files?.[0]) setPlayerFilm([...playerFilm, e.target.files[0].name]); }} className="hidden" />
-                  <span className="inline-block px-5 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold uppercase tracking-wide rounded transition">
-                    Choose Files
-                  </span>
-                </label>
-
-                {playerFilm.length > 0 && (
-                  <div className="mt-5 space-y-2">
-                    {playerFilm.map((film, idx) => (
-                      <div key={idx} className="flex items-center gap-3 p-3 bg-gray-50 rounded">
-                        <Play className="w-5 h-5 text-orange-600" />
-                        <span className="text-gray-900 text-sm flex-1 truncate">{film}</span>
-                        <button onClick={() => setPlayerFilm(playerFilm.filter((_, i) => i !== idx))} className="text-gray-400 hover:text-red-600 p-1"><X className="w-4 h-4" /></button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {playerProfile && (
-                <div className="bg-white border border-gray-200 rounded-lg p-6">
-                  <h2 className="text-xl font-black text-gray-900 mb-5 uppercase tracking-tight">Teams Looking for {playerProfile.position}</h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {opportunities.filter(o => o.category === 'team').slice(0, 4).map((team) => (
-                      <div key={team.id} className="border border-gray-200 rounded-lg p-4 hover:border-orange-500 transition">
-                        <h3 className="font-bold text-gray-900 mb-1">{team.name}</h3>
-                        <p className="text-sm text-gray-600 mb-3">{team.organization}</p>
-                        <div className="flex gap-2">
-                          <button className="flex-1 px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-900 text-xs font-bold uppercase rounded transition">Follow</button>
-                          <button className="flex-1 px-3 py-2 bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold uppercase rounded transition">Message</button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+      {/* REGISTER */}
+      {activeTab === 'register' && !isLoggedIn && (
+        <RegisterPage registerRole={registerRole} setRegisterRole={setRegisterRole} playerForm={playerForm} setPlayerForm={setPlayerForm} coachForm={coachForm} setCoachForm={setCoachForm} directorForm={directorForm} setDirectorForm={setDirectorForm} handleRegister={handleRegister} />
       )}
 
+      {/* DASHBOARD */}
+      {activeTab === 'dashboard' && isLoggedIn && (
+        <DashboardPage
+          currentRole={currentRole!} currentName={currentName} profilePicture={profilePicture}
+          handleProfilePictureUpload={handleProfilePictureUpload} resetProfilePicture={() => setProfilePicture(null)}
+          playerProfile={playerProfile} coachProfile={coachProfile} directorProfile={directorProfile}
+          editingProfile={editingProfile} startEditProfile={startEditProfile} saveProfile={saveProfile} cancelEditProfile={() => { setEditingProfile(false); setProfileDraft(null); setCoachDraft(null); setDirectorDraft(null); }}
+          profileDraft={profileDraft} setProfileDraft={setProfileDraft}
+          coachDraft={coachDraft} setCoachDraft={setCoachDraft}
+          directorDraft={directorDraft} setDirectorDraft={setDirectorDraft}
+          playerStats={playerStats} editingStats={editingStats} startEditStats={startEditStats} saveStats={saveStats} cancelEditStats={() => { setEditingStats(false); setStatsDraft(playerStats); }} statsDraft={statsDraft} setStatsDraft={setStatsDraft}
+          playerFilm={playerFilm} setPlayerFilm={setPlayerFilm}
+          savedIds={savedIds} toggleSaved={toggleSaved} allPrograms={allPrograms}
+          userPrograms={userPrograms} onAddProgram={() => setActiveTab('add-program')}
+          onSelectProgram={(p) => setSelectedCamp(p)}
+          onMessages={() => setActiveTab('messages')}
+          unreadMessages={unreadMessages}
+          onLogout={() => { setPlayerProfile(null); setCoachProfile(null); setDirectorProfile(null); setProfilePicture(null); setActiveTab('home'); }}
+          onMessagePlayer={(p) => { setComposeRecipient(p); setComposing(true); setActiveTab('messages'); }}
+        />
+      )}
+
+      {/* MESSAGES */}
+      {activeTab === 'messages' && isLoggedIn && (
+        <MessageCenter
+          messages={messages}
+          openMessage={openMessage} setOpenMessage={(m) => { setOpenMessage(m); if (m) markRead(m.id); }}
+          onLike={toggleLikeMessage} onDelete={deleteMessage}
+          replyText={replyText} setReplyText={setReplyText} sendReply={sendReply}
+          composing={composing} setComposing={setComposing}
+          composeRecipient={composeRecipient} setComposeRecipient={setComposeRecipient}
+          composeQuery={composeQuery} setComposeQuery={setComposeQuery}
+          composeSubject={composeSubject} setComposeSubject={setComposeSubject}
+          composeBody={composeBody} setComposeBody={setComposeBody}
+          sendNewMessage={sendNewMessage}
+        />
+      )}
+
+      {/* ADD PROGRAM (director) */}
+      {activeTab === 'add-program' && directorProfile && (
+        <AddProgramPage
+          newProgram={newProgram} setNewProgram={setNewProgram}
+          newProgramImage={newProgramImage} setNewProgramImage={setNewProgramImage}
+          submitProgram={submitProgram} programAdded={programAdded}
+          onBack={() => setActiveTab('dashboard')}
+        />
+      )}
+
+      {/* MODAL */}
       {selectedCamp && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto" onClick={() => setSelectedCamp(null)}>
-          <div className="bg-white rounded-lg max-w-3xl w-full my-8 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="relative h-72 overflow-hidden rounded-t-lg">
-              <img src={getMockImageUrl(selectedCamp.id)} alt={selectedCamp.name} className="w-full h-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
-              <button onClick={() => setSelectedCamp(null)} className="absolute top-4 right-4 p-2 bg-white/90 hover:bg-white rounded-full text-gray-900 shadow transition" aria-label="Close">
-                <X className="w-5 h-5" />
-              </button>
-              <div className="absolute bottom-4 left-6 right-6">
-                <span className="inline-block px-2 py-1 bg-orange-500 text-white text-xs font-bold uppercase tracking-wide rounded mb-2">{selectedCamp.category}</span>
-                <h2 className="text-3xl font-black text-white uppercase tracking-tight">{selectedCamp.name}</h2>
-                <p className="text-orange-300 font-semibold">{selectedCamp.organization}</p>
-              </div>
-            </div>
-
-            <div className="p-8">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-                <div className="bg-gray-50 p-3 rounded">
-                  <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-1">Location</p>
-                  <p className="text-sm font-bold text-gray-900">{selectedCamp.city}</p>
-                </div>
-                <div className="bg-gray-50 p-3 rounded">
-                  <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-1">Dates</p>
-                  <p className="text-sm font-bold text-gray-900">{selectedCamp.startDate}–{selectedCamp.endDate}</p>
-                </div>
-                <div className="bg-gray-50 p-3 rounded">
-                  <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-1">Price</p>
-                  <p className="text-sm font-bold text-orange-600">{selectedCamp.price}</p>
-                </div>
-                <div className="bg-gray-50 p-3 rounded">
-                  <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-1">Level</p>
-                  <p className="text-sm font-bold text-gray-900">{selectedCamp.level}</p>
-                </div>
-              </div>
-
-              <div className="bg-orange-50 border border-orange-200 rounded-lg p-5 mb-6">
-                <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-3">Contact</h3>
-                <div className="space-y-2">
-                  <a href={`tel:${selectedCamp.contactNumber}`} className="flex items-center gap-3 p-2 hover:bg-orange-100 rounded transition">
-                    <Phone className="w-4 h-4 text-orange-600" />
-                    <span className="text-sm text-gray-900 font-semibold">{selectedCamp.contactNumber}</span>
-                  </a>
-                  <a href={`mailto:${selectedCamp.contactEmail}`} className="flex items-center gap-3 p-2 hover:bg-orange-100 rounded transition">
-                    <Mail className="w-4 h-4 text-orange-600" />
-                    <span className="text-sm text-gray-900 font-semibold">{selectedCamp.contactEmail}</span>
-                  </a>
-                </div>
-              </div>
-
-              <div className="mb-6">
-                <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-2">Program Overview</h3>
-                <p className="text-gray-700 leading-relaxed text-sm">{selectedCamp.campDetails}</p>
-              </div>
-
-              <div className="border-t border-gray-200 pt-6 mb-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wide">Reviews ({programReviews(selectedCamp.id).length})</h3>
-                  <div className="flex items-center gap-1">
-                    {[1,2,3,4,5].map(s => <Star key={s} className={`w-4 h-4 ${s <= Math.round(selectedCamp.rating) ? 'fill-orange-500 text-orange-500' : 'text-gray-300'}`} />)}
-                    <span className="ml-2 text-sm font-bold text-gray-900">{selectedCamp.rating.toFixed(1)}</span>
-                  </div>
-                </div>
-
-                <div className="space-y-3 mb-5 max-h-64 overflow-y-auto">
-                  {programReviews(selectedCamp.id).length === 0 ? (
-                    <p className="text-sm text-gray-500 text-center py-4">No reviews yet. Be the first to share your experience.</p>
-                  ) : (
-                    programReviews(selectedCamp.id).map(r => (
-                      <div key={r.id} className="border border-gray-200 rounded-lg p-4">
-                        <div className="flex items-center justify-between mb-2">
-                          <div>
-                            <p className="font-bold text-gray-900 text-sm">{r.author}</p>
-                            <p className="text-xs text-gray-500">{r.authorRole} • {r.date}</p>
-                          </div>
-                          <div className="flex items-center gap-0.5">
-                            {[1,2,3,4,5].map(s => <Star key={s} className={`w-3.5 h-3.5 ${s <= r.rating ? 'fill-orange-500 text-orange-500' : 'text-gray-300'}`} />)}
-                          </div>
-                        </div>
-                        <p className="text-sm text-gray-700">{r.text}</p>
-                      </div>
-                    ))
-                  )}
-                </div>
-
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <h4 className="font-bold text-gray-900 text-sm mb-3">Write a Review</h4>
-                  <div className="flex flex-wrap gap-3 mb-3">
-                    <div>
-                      <label className="block text-xs font-bold text-gray-600 mb-1 uppercase">Rating</label>
-                      <div className="flex items-center gap-1">
-                        {[1,2,3,4,5].map(s => (
-                          <button key={s} type="button" onClick={() => setNewReviewRating(s)}>
-                            <Star className={`w-6 h-6 ${s <= newReviewRating ? 'fill-orange-500 text-orange-500' : 'text-gray-300'}`} />
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-gray-600 mb-1 uppercase">I am a</label>
-                      <select value={newReviewRole} onChange={(e) => setNewReviewRole(e.target.value as 'Player' | 'Parent' | 'Coach')} className="px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:border-orange-500">
-                        <option value="Player">Player</option>
-                        <option value="Parent">Parent</option>
-                        <option value="Coach">Coach</option>
-                      </select>
-                    </div>
-                  </div>
-                  <textarea value={newReviewText} onChange={(e) => setNewReviewText(e.target.value)} rows={3} placeholder="Share your experience with this program..." className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:border-orange-500 mb-3" />
-                  <button onClick={submitReview} disabled={!newReviewText.trim()} className="px-5 py-2 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white text-sm font-bold uppercase tracking-wide rounded transition">Submit Review</button>
-                </div>
-              </div>
-
-              <div className="flex gap-3">
-                <button onClick={() => setSelectedCamp(null)} className="flex-1 py-3 px-6 bg-gray-100 hover:bg-gray-200 text-gray-900 font-bold uppercase tracking-wide rounded transition">Close</button>
-                <button onClick={() => { setSelectedCamp(null); if (!isLoggedIn) setActiveTab('player-register'); }} className="flex-1 py-3 px-6 bg-orange-500 hover:bg-orange-600 text-white font-bold uppercase tracking-wide rounded transition">Register Now</button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <ProgramModal
+          program={selectedCamp} onClose={() => setSelectedCamp(null)}
+          reviews={programReviews(selectedCamp.id)}
+          newReviewRating={newReviewRating} setNewReviewRating={setNewReviewRating}
+          newReviewText={newReviewText} setNewReviewText={setNewReviewText}
+          newReviewRole={newReviewRole} setNewReviewRole={setNewReviewRole}
+          submitReview={submitReview}
+          isSaved={savedIds.includes(selectedCamp.id)} toggleSaved={() => toggleSaved(selectedCamp.id)}
+          onRegister={() => { setSelectedCamp(null); if (!isLoggedIn) setActiveTab('register'); }}
+        />
       )}
 
-      {openMessage && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={() => setOpenMessage(null)}>
-          <div className="bg-white rounded-lg max-w-lg w-full shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-5 border-b border-gray-200">
-              <div>
-                <h3 className="font-bold text-gray-900">{openMessage.from}</h3>
-                <p className="text-xs text-gray-500">{openMessage.date}</p>
-              </div>
-              <button onClick={() => setOpenMessage(null)} className="p-1 hover:bg-gray-100 rounded"><X className="w-5 h-5" /></button>
-            </div>
-            <div className="p-5">
-              <p className="text-gray-700 mb-5 leading-relaxed">{openMessage.body}</p>
-              <textarea value={replyText} onChange={(e) => setReplyText(e.target.value)} rows={3} placeholder="Type your reply..." className="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:border-orange-500 mb-3" />
-              <div className="flex gap-2">
-                <button onClick={() => setOpenMessage(null)} className="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-900 text-sm font-bold uppercase rounded">Close</button>
-                <button onClick={sendReply} disabled={!replyText.trim()} className="flex-1 px-4 py-2 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white text-sm font-bold uppercase rounded flex items-center justify-center gap-2">
-                  <Send className="w-4 h-4" /> Send
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <footer className="bg-[#0a0e1a] text-white py-12 mt-12">
+      {/* FOOTER */}
+      <footer className="bg-[#0c1729] text-white py-12 mt-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 mb-8">
-            <div>
-              <div className="flex items-center gap-2 mb-3">
-                <span className="text-2xl">🏀</span>
-                <span className="text-lg font-extrabold uppercase tracking-tight">FindTheHoop</span>
-              </div>
-              <p className="text-gray-400 text-sm leading-relaxed">The all-in-one platform for finding basketball camps, tournaments, and teams nationwide.</p>
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-8 mb-8">
+            <div className="sm:col-span-2">
+              <Logo size={36} />
+              <p className="text-gray-400 text-sm leading-relaxed mt-4 max-w-md">Where players, coaches, and directors connect — finding camps, tournaments, and teams across all 50 states.</p>
+              <p className="text-orange-400 font-bold uppercase tracking-widest text-xs mt-3">Attack The Summer</p>
             </div>
-
             <div>
-              <h4 className="font-bold text-sm mb-3 uppercase tracking-wide">Quick Links</h4>
+              <h4 className="font-bold text-sm mb-3 uppercase tracking-wide">Explore</h4>
               <ul className="space-y-2 text-sm">
-                <li><button onClick={() => { setActiveTab('home'); setSelectedCamp(null); }} className="text-gray-400 hover:text-orange-400 transition">Home</button></li>
-                <li><button onClick={() => { setActiveTab('find'); setSelectedCamp(null); }} className="text-gray-400 hover:text-orange-400 transition">Find Programs</button></li>
-                <li><button onClick={() => { setActiveTab('player-register'); setSelectedCamp(null); }} className="text-gray-400 hover:text-orange-400 transition">Sign Up</button></li>
+                <li><button onClick={() => setActiveTab('home')} className="text-gray-400 hover:text-orange-400 transition">Home</button></li>
+                <li><button onClick={() => setActiveTab('find')} className="text-gray-400 hover:text-orange-400 transition">Find Programs</button></li>
+                <li><button onClick={() => setActiveTab('vision')} className="text-gray-400 hover:text-orange-400 transition">Our Vision</button></li>
+                <li><button onClick={() => setActiveTab('support')} className="text-gray-400 hover:text-orange-400 transition">Support</button></li>
               </ul>
             </div>
-
             <div>
               <h4 className="font-bold text-sm mb-3 uppercase tracking-wide">Contact</h4>
               <div className="space-y-2 text-sm">
-                <a href="tel:1-800-HOOPS-88" className="flex items-center gap-2 text-gray-400 hover:text-orange-400 transition">
-                  <Phone className="w-4 h-4" /> 1-800-HOOPS-88
-                </a>
-                <a href="mailto:support@findthehoop.com" className="flex items-center gap-2 text-gray-400 hover:text-orange-400 transition">
-                  <Mail className="w-4 h-4" /> support@findthehoop.com
-                </a>
+                <a href="tel:1-800-HOOPS-88" className="flex items-center gap-2 text-gray-400 hover:text-orange-400 transition"><Phone className="w-4 h-4" /> 1-800-HOOPS-88</a>
+                <a href="mailto:support@findthehoop.com" className="flex items-center gap-2 text-gray-400 hover:text-orange-400 transition"><Mail className="w-4 h-4" /> support@findthehoop.com</a>
               </div>
             </div>
           </div>
-
-          <div className="border-t border-[#1a2030] pt-6 text-center text-gray-500 text-sm">
+          <div className="border-t border-white/10 pt-6 text-center text-gray-500 text-sm">
             <p>© 2026 FindTheHoop. All rights reserved.</p>
           </div>
         </div>
@@ -1048,77 +473,956 @@ export default function App() {
   );
 }
 
-function ProgramCard({ program, onClick, getMockImageUrl }: { program: Opportunity; onClick: () => void; getMockImageUrl: (id: number) => string }) {
+/* ============================== HOME ============================== */
+function Home({ setActiveTab, searchQuery, setSearchQuery, selectedCategory, setSelectedCategory, programs, onSelect, savedIds, toggleSaved }: { setActiveTab: (t: Tab) => void; searchQuery: string; setSearchQuery: (s: string) => void; selectedCategory: 'camps' | 'tournament' | 'team'; setSelectedCategory: (c: 'camps' | 'tournament' | 'team') => void; programs: Opportunity[]; onSelect: (p: Opportunity) => void; savedIds: number[]; toggleSaved: (id: number) => void }) {
   return (
-    <div className="bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-xl hover:-translate-y-0.5 transition-all cursor-pointer group" onClick={onClick}>
-      <div className="relative h-44 overflow-hidden">
-        <img src={getMockImageUrl(program.id)} alt={program.name} className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
-        <div className="absolute top-3 left-3">
-          <span className="inline-block px-2 py-1 bg-orange-500 text-white text-[10px] font-bold uppercase tracking-wide rounded">{program.level}</span>
+    <>
+      <div className="relative bg-[#0c1729] text-white overflow-hidden">
+        <div className="absolute inset-0">
+          <ImgWithFallback src={HERO_IMAGE} alt="" className="w-full h-full object-cover opacity-25" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0c1729] via-[#0c1729]/95 to-[#0c1729]/40"></div>
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_85%_50%,rgba(255,107,26,0.18),transparent_60%)]"></div>
         </div>
-        <div className="absolute top-3 right-3 bg-white/95 px-2 py-1 rounded flex items-center gap-1">
-          <Star className="w-3 h-3 fill-orange-500 text-orange-500" />
-          <span className="text-xs font-bold text-gray-900">{program.rating}</span>
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-32">
+          <div className="max-w-3xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-orange-500/15 text-orange-300 text-xs font-bold uppercase tracking-widest rounded-full border border-orange-500/30 mb-6"><Sparkles className="w-3.5 h-3.5" /> Attack The Summer</div>
+            <h1 className="text-4xl sm:text-5xl lg:text-7xl font-black leading-[1.05] mb-6 tracking-tight">Your Game.<br/>Your Summer.<br/><span className="text-orange-500">Your Court.</span></h1>
+            <p className="text-lg sm:text-xl text-gray-300 mb-8 leading-relaxed max-w-2xl">Discover summer camps, tournaments, and teams across all 50 states. For players chasing exposure, coaches building rosters, and directors filling their gyms.</p>
+
+            <div className="flex gap-2 mb-10 max-w-xl">
+              <div className="flex-1 relative">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <input type="text" placeholder="Search camps, tournaments, teams..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full pl-12 pr-4 py-4 bg-white text-gray-900 placeholder-gray-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 transition" />
+              </div>
+              <button onClick={() => setActiveTab('find')} className="px-6 sm:px-8 py-4 bg-orange-500 hover:bg-orange-600 text-white font-bold uppercase tracking-wide rounded-xl transition shadow-lg shadow-orange-500/30">Search</button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-6 max-w-xl">
+              <Stat value="3,200+" label="Programs" />
+              <Stat value="50" label="States" />
+              <Stat value="20K+" label="Athletes" />
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className="p-5">
-        <h3 className="text-base font-bold text-gray-900 mb-1 line-clamp-1">{program.name}</h3>
-        <p className="text-sm text-orange-600 font-semibold mb-3 line-clamp-1">{program.organization}</p>
-
-        <div className="space-y-1.5 mb-4">
-          <div className="flex items-center gap-2 text-gray-600 text-sm">
-            <MapPin className="w-3.5 h-3.5 text-gray-400" />
-            <span className="truncate">{program.city}</span>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="flex items-end justify-between mb-8 flex-wrap gap-4">
+          <div>
+            <h2 className="text-3xl sm:text-4xl font-black mb-2 tracking-tight">Featured Programs</h2>
+            <p className="text-gray-600">Top-rated camps, tournaments, and teams across the country</p>
           </div>
-          <div className="flex items-center gap-2 text-gray-600 text-sm">
-            <Calendar className="w-3.5 h-3.5 text-gray-400" />
-            <span>{program.startDate} – {program.endDate}</span>
-          </div>
-          <div className="flex items-center gap-2 text-sm">
-            <DollarSign className="w-3.5 h-3.5 text-gray-400" />
-            <span className="font-bold text-gray-900">{program.price}</span>
-          </div>
+          <button onClick={() => setActiveTab('find')} className="text-sm font-bold text-orange-600 hover:text-orange-700 uppercase tracking-wide flex items-center gap-1">View all <ChevronRight className="w-4 h-4" /></button>
         </div>
 
-        <div className="flex items-center justify-between pt-3 border-t border-gray-100">
-          <div className="flex gap-1 flex-wrap">
-            {program.ageRanges.slice(0, 2).map(age => (
-              <span key={age} className="text-[10px] bg-gray-100 text-gray-700 px-2 py-0.5 rounded font-semibold">{age}</span>
+        <div className="flex gap-2 mb-8 overflow-x-auto pb-2">
+          {(['camps', 'tournament', 'team'] as const).map(cat => (
+            <button key={cat} onClick={() => setSelectedCategory(cat)} className={`px-5 py-2.5 rounded-full text-sm font-bold uppercase tracking-wide whitespace-nowrap transition ${selectedCategory === cat ? 'bg-[#0c1729] text-white shadow-lg' : 'bg-white text-gray-700 border border-gray-200 hover:border-orange-400'}`}>
+              {cat === 'tournament' ? 'Tournaments' : cat === 'team' ? 'Teams' : 'Camps'}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {programs.filter(p => p.category === selectedCategory).slice(0, 6).map(p => (
+            <ProgramCard key={p.id} program={p} onClick={() => onSelect(p)} isSaved={savedIds.includes(p.id)} onToggleSave={() => toggleSaved(p.id)} />
+          ))}
+        </div>
+      </div>
+
+      <div className="bg-white py-16 border-y border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="text-3xl sm:text-4xl font-black text-center mb-3 tracking-tight">Why FindTheHoop</h2>
+          <p className="text-center text-gray-600 mb-12 max-w-2xl mx-auto">Built for everyone in the summer basketball ecosystem.</p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <FeatureCard icon={<Trophy className="w-7 h-7 text-white" />} title="Elite Programs" body="From neighborhood camps to nationally ranked AAU teams. Train with NBA-level coaching." />
+            <FeatureCard icon={<MapPin className="w-7 h-7 text-white" />} title="All 50 States" body="Local options in your area or travel programs anywhere across the country." />
+            <FeatureCard icon={<Users className="w-7 h-7 text-white" />} title="Real Connections" body="Real reviews from players, parents, and coaches. Real conversations, real opportunities." />
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-gradient-to-br from-[#0c1729] via-[#1a2540] to-[#0c1729] py-16 relative overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_50%,rgba(255,107,26,0.15),transparent_50%)]"></div>
+        <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <p className="text-orange-400 font-bold uppercase tracking-[0.3em] text-xs mb-3">Our Motto</p>
+          <h2 className="text-3xl sm:text-5xl font-black text-white mb-4 tracking-tight">Attack The Summer.</h2>
+          <p className="text-lg text-gray-300 mb-8 max-w-2xl mx-auto">Every player deserves the chance to play the game they love. Every coach deserves a roster. Every director deserves a full gym. Let's build it together.</p>
+          <button onClick={() => setActiveTab('vision')} className="inline-flex items-center gap-2 px-8 py-4 bg-orange-500 hover:bg-orange-600 text-white font-bold uppercase tracking-wide rounded-xl transition shadow-lg shadow-orange-500/30">Our Vision <ChevronRight className="w-5 h-5" /></button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/* ============================== FIND ============================== */
+function FindPage(props: any) {
+  const { searchQuery, setSearchQuery, selectedState, setSelectedState, selectedCity, setSelectedCity, selectedDate, setSelectedDate, selectedPrice, setSelectedPrice, selectedAge, setSelectedAge, selectedCategory, setSelectedCategory, showFilters, setShowFilters, filteredOpportunities, onSelect, savedIds, toggleSaved } = props;
+  const stateOptions = [{ id: 'all', label: 'All States' }, ...US_STATES.map(s => ({ id: s.code, label: s.name }))];
+  const stateObj = US_STATES.find(s => s.code === selectedState);
+  const cityOptions = [{ id: 'all', label: 'All Cities' }, ...(stateObj ? stateObj.cities.map(c => ({ id: c, label: c })) : [])];
+  const ageOptions = [{ id: 'all', label: 'All Ages' }, { id: '6-8', label: '6-8 yrs' }, { id: '8-10', label: '8-10 yrs' }, { id: '10-12', label: '10-12 yrs' }, { id: '12-14', label: '12-14 yrs' }, { id: '14-16', label: '14-16 yrs' }, { id: '16-18', label: '16-18 yrs' }];
+  const dateOptions = [{ id: 'all', label: 'All Months' }, { id: 'june', label: 'June' }, { id: 'july', label: 'July' }, { id: 'august', label: 'August' }];
+  const priceOptions = [{ id: 'all', label: 'All Prices' }, { id: '0-200', label: 'Under $200' }, { id: '200-500', label: '$200-$500' }, { id: '500+', label: '$500+' }];
+  return (
+    <>
+      <div className="bg-white border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="flex gap-3 mb-5 flex-col sm:flex-row">
+            <div className="flex-1 relative">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <input type="text" placeholder="Search programs..." value={searchQuery} onChange={(e: any) => setSearchQuery(e.target.value)} className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl text-gray-900 placeholder-gray-500 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition" />
+            </div>
+            <button onClick={() => setShowFilters(!showFilters)} className="px-5 py-3 bg-[#0c1729] text-white text-sm font-bold uppercase tracking-wide rounded-xl hover:bg-[#1a2540] transition flex items-center gap-2 whitespace-nowrap"><Filter className="w-4 h-4" /> Filters</button>
+          </div>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {(['camps', 'tournament', 'team'] as const).map(cat => (
+              <button key={cat} onClick={() => { setSelectedCategory(cat); setSelectedCity('all'); }} className={`px-4 py-2 rounded-full text-sm font-bold uppercase tracking-wide whitespace-nowrap transition ${selectedCategory === cat ? 'bg-orange-500 text-white shadow-md' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
+                {cat === 'tournament' ? 'Tournaments' : cat === 'team' ? 'Teams' : 'Camps'}
+              </button>
             ))}
           </div>
-          <span className="text-xs text-gray-500">{program.reviews} reviews</span>
+        </div>
+        {showFilters && (
+          <div className="border-t border-gray-200 bg-gray-50 px-4 sm:px-6 lg:px-8 py-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+              <FilterSelect label="State" value={selectedState} onChange={(v: string) => { setSelectedState(v); setSelectedCity('all'); }} options={stateOptions} />
+              <FilterSelect label="City" value={selectedCity} onChange={setSelectedCity} options={cityOptions} />
+              <FilterSelect label="Age" value={selectedAge} onChange={setSelectedAge} options={ageOptions} />
+              <FilterSelect label="Month" value={selectedDate} onChange={setSelectedDate} options={dateOptions} />
+              <FilterSelect label="Price" value={selectedPrice} onChange={setSelectedPrice} options={priceOptions} />
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <h2 className="text-2xl font-black mb-1 tracking-tight">{filteredOpportunities.length} Programs</h2>
+        <p className="text-gray-600 mb-8">{searchQuery ? `Results for "${searchQuery}"` : `Showing ${selectedCategory} in all locations`}</p>
+        {filteredOpportunities.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredOpportunities.map((p: Opportunity) => <ProgramCard key={p.id} program={p} onClick={() => onSelect(p)} isSaved={savedIds.includes(p.id)} onToggleSave={() => toggleSaved(p.id)} />)}
+          </div>
+        ) : (
+          <div className="text-center py-16 bg-white rounded-xl border border-gray-200">
+            <Target className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+            <h3 className="text-xl font-bold mb-2">No Programs Found</h3>
+            <p className="text-gray-600">Try adjusting your filters</p>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+/* ============================== VISION ============================== */
+function VisionPage({ setActiveTab }: { setActiveTab: (t: Tab) => void }) {
+  return (
+    <div className="bg-white">
+      <div className="bg-gradient-to-br from-[#0c1729] via-[#1a2540] to-[#0c1729] text-white relative overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_30%,rgba(255,107,26,0.2),transparent_55%)]"></div>
+        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 text-center">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-orange-500/15 text-orange-300 text-xs font-bold uppercase tracking-widest rounded-full border border-orange-500/30 mb-6"><Eye className="w-3.5 h-3.5" /> Our Vision</div>
+          <h1 className="text-5xl sm:text-7xl font-black tracking-tight mb-6">Attack The Summer.</h1>
+          <p className="text-lg sm:text-xl text-gray-300 max-w-3xl mx-auto leading-relaxed">FindTheHoop is built on a simple belief: every player, coach, and director deserves a chance to chase the game they love — and the experiences, exposure, and memories that come with it.</p>
+        </div>
+      </div>
+
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <VisionCard icon={<Trophy className="w-7 h-7 text-white" />} title="For Players" subtitle="Get the reps. Get the looks. Get the memories." points={['Find camps that match your level and goals', 'Build a profile coaches can actually find', 'Upload film, track stats, build your story', 'Make friends and rivals from across the country']} />
+          <VisionCard icon={<Briefcase className="w-7 h-7 text-white" />} title="For Coaches" subtitle="Build the roster. Build the program." points={['Discover players who fit your system', 'Recruit through direct messaging', 'Showcase your team to families nationwide', 'Connect with elite events and tournaments']} />
+          <VisionCard icon={<Users className="w-7 h-7 text-white" />} title="For Directors" subtitle="Fill the gym. Grow the brand." points={['List your camp, tournament, or league', 'Reach families in every state', 'Manage registrations through one inbox', 'Get reviews that build long-term credibility']} />
+        </div>
+
+        <div className="mt-16 bg-[#0c1729] rounded-2xl p-8 sm:p-12 text-white text-center relative overflow-hidden">
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(255,107,26,0.25),transparent_50%)]"></div>
+          <div className="relative">
+            <h2 className="text-3xl sm:text-4xl font-black mb-4 tracking-tight">One Platform. One Summer. One Goal.</h2>
+            <p className="text-lg text-gray-300 max-w-2xl mx-auto mb-8">Whether you are chasing a college look, building a championship roster, or running the next great tournament — FindTheHoop is where it starts.</p>
+            <div className="flex flex-wrap gap-3 justify-center">
+              <button onClick={() => setActiveTab('register')} className="px-7 py-3 bg-orange-500 hover:bg-orange-600 text-white font-bold uppercase tracking-wide rounded-xl shadow-lg shadow-orange-500/30 transition">Sign Up</button>
+              <button onClick={() => setActiveTab('find')} className="px-7 py-3 bg-white/10 hover:bg-white/20 text-white font-bold uppercase tracking-wide rounded-xl border border-white/20 transition">Browse Programs</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
+function VisionCard({ icon, title, subtitle, points }: { icon: React.ReactNode; title: string; subtitle: string; points: string[] }) {
+  return (
+    <div className="bg-white border border-gray-200 rounded-2xl p-6 hover:shadow-xl hover:-translate-y-1 transition-all">
+      <div className="w-14 h-14 bg-orange-500 rounded-xl flex items-center justify-center mb-5 shadow-lg shadow-orange-500/30">{icon}</div>
+      <h3 className="text-xl font-black mb-1 tracking-tight">{title}</h3>
+      <p className="text-sm text-orange-600 font-bold mb-5 uppercase tracking-wide">{subtitle}</p>
+      <ul className="space-y-2.5">
+        {points.map((p, i) => <li key={i} className="flex items-start gap-2 text-gray-700 text-sm"><Check className="w-4 h-4 text-orange-500 mt-0.5 flex-shrink-0" /> {p}</li>)}
+      </ul>
+    </div>
+  );
+}
+
+/* ============================== SUPPORT ============================== */
+function SupportPage(props: any) {
+  const { openFaq, setOpenFaq, supportName, setSupportName, supportEmail, setSupportEmail, supportMsg, setSupportMsg, supportSent, submitSupport } = props;
+  return (
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div className="text-center mb-12">
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-orange-100 text-orange-700 text-xs font-bold uppercase tracking-widest rounded-full mb-4"><HelpCircle className="w-3.5 h-3.5" /> Support Center</div>
+        <h1 className="text-4xl sm:text-5xl font-black tracking-tight mb-3">How can we help?</h1>
+        <p className="text-gray-600 max-w-2xl mx-auto">Browse common questions or send us a message — our team usually responds within 24 hours.</p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+        <div className="lg:col-span-3 space-y-3">
+          <h2 className="text-xl font-black mb-4 tracking-tight">Frequently Asked</h2>
+          {FAQ.map((item, idx) => (
+            <div key={idx} className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+              <button onClick={() => setOpenFaq(openFaq === idx ? null : idx)} className="w-full flex items-center justify-between text-left p-4 hover:bg-gray-50 transition">
+                <span className="font-bold text-sm">{item.q}</span>
+                <ChevronDown className={`w-5 h-5 text-gray-400 transition ${openFaq === idx ? 'rotate-180' : ''}`} />
+              </button>
+              {openFaq === idx && <div className="px-4 pb-4 text-gray-700 text-sm leading-relaxed border-t border-gray-100 pt-3">{item.a}</div>}
+            </div>
+          ))}
+        </div>
+
+        <div className="lg:col-span-2">
+          <div className="bg-white border border-gray-200 rounded-2xl p-6 sticky top-20">
+            <h2 className="text-xl font-black mb-4 tracking-tight">Send a Message</h2>
+            {supportSent ? (
+              <div className="text-center py-8">
+                <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3"><Check className="w-6 h-6 text-green-600" /></div>
+                <p className="font-bold mb-1">Message Sent</p>
+                <p className="text-sm text-gray-600">We'll get back to you soon.</p>
+              </div>
+            ) : (
+              <form onSubmit={submitSupport} className="space-y-4">
+                <Input label="Your Name" required value={supportName} onChange={setSupportName} placeholder="Jane Smith" />
+                <Input label="Email" type="email" required value={supportEmail} onChange={setSupportEmail} placeholder="you@example.com" />
+                <div>
+                  <label className="block text-sm font-bold mb-2">Message</label>
+                  <textarea required value={supportMsg} onChange={(e) => setSupportMsg(e.target.value)} rows={5} className="w-full px-4 py-3 border border-gray-300 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition" placeholder="How can we help?" />
+                </div>
+                <button type="submit" className="w-full py-3 bg-orange-500 hover:bg-orange-600 text-white font-bold uppercase tracking-wide rounded-xl transition shadow-lg shadow-orange-500/20 flex items-center justify-center gap-2"><Send className="w-4 h-4" /> Send Message</button>
+              </form>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================== REGISTER ============================== */
+function RegisterPage(props: any) {
+  const { registerRole, setRegisterRole, playerForm, setPlayerForm, coachForm, setCoachForm, directorForm, setDirectorForm, handleRegister } = props;
+  return (
+    <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div className="bg-white border border-gray-200 rounded-2xl p-8 shadow-sm">
+        <h2 className="text-3xl font-black mb-2 tracking-tight">Create Your Account</h2>
+        <p className="text-gray-600 mb-6">Join FindTheHoop and Attack The Summer.</p>
+
+        <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-8">
+          <RoleTile active={registerRole === 'player'} onClick={() => setRegisterRole('player')} icon={<User className="w-5 h-5" />} title="Player" desc="Find programs" />
+          <RoleTile active={registerRole === 'coach'} onClick={() => setRegisterRole('coach')} icon={<Briefcase className="w-5 h-5" />} title="Coach" desc="Recruit players" />
+          <RoleTile active={registerRole === 'director'} onClick={() => setRegisterRole('director')} icon={<Trophy className="w-5 h-5" />} title="Director" desc="List your events" />
+        </div>
+
+        <form onSubmit={handleRegister} className="space-y-5">
+          {registerRole === 'player' && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <Input label="Full Name *" required value={playerForm.name} onChange={(v) => setPlayerForm({ ...playerForm, name: v })} placeholder="John Smith" />
+              <Input label="Email *" type="email" required value={playerForm.email} onChange={(v) => setPlayerForm({ ...playerForm, email: v })} placeholder="john@example.com" />
+              <Input label="Phone *" type="tel" required value={playerForm.phone} onChange={(v) => setPlayerForm({ ...playerForm, phone: v })} placeholder="555-123-4567" />
+              <StateCityPicker state={playerForm.state} city={playerForm.city} onState={(s) => setPlayerForm({ ...playerForm, state: s, city: '' })} onCity={(c) => setPlayerForm({ ...playerForm, city: c })} />
+              <Select label="Position *" required value={playerForm.position} onChange={(v) => setPlayerForm({ ...playerForm, position: v })} options={[{ id: '', label: 'Select Position' }, ...POSITIONS.map(p => ({ id: p, label: p }))]} />
+              <Input label="Age *" type="number" required value={playerForm.age} onChange={(v) => setPlayerForm({ ...playerForm, age: v })} placeholder="14" />
+              <Input label="Height (in) *" type="number" required value={playerForm.height} onChange={(v) => setPlayerForm({ ...playerForm, height: v })} placeholder="70" />
+              <Input label="Weight (lbs) *" type="number" required value={playerForm.weight} onChange={(v) => setPlayerForm({ ...playerForm, weight: v })} placeholder="180" />
+              <div className="sm:col-span-2"><Input label="School" value={playerForm.school} onChange={(v) => setPlayerForm({ ...playerForm, school: v })} placeholder="High School Name" /></div>
+            </div>
+          )}
+          {registerRole === 'coach' && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <Input label="Full Name *" required value={coachForm.name} onChange={(v) => setCoachForm({ ...coachForm, name: v })} placeholder="Coach John Smith" />
+              <Input label="Email *" type="email" required value={coachForm.email} onChange={(v) => setCoachForm({ ...coachForm, email: v })} placeholder="coach@team.com" />
+              <Input label="Phone *" type="tel" required value={coachForm.phone} onChange={(v) => setCoachForm({ ...coachForm, phone: v })} placeholder="555-123-4567" />
+              <StateCityPicker state={coachForm.state} city={coachForm.city} onState={(s) => setCoachForm({ ...coachForm, state: s, city: '' })} onCity={(c) => setCoachForm({ ...coachForm, city: c })} />
+              <Input label="Team / Organization *" required value={coachForm.team} onChange={(v) => setCoachForm({ ...coachForm, team: v })} placeholder="Carolina Catalysts" />
+              <Input label="Years Coaching *" type="number" required value={coachForm.experience} onChange={(v) => setCoachForm({ ...coachForm, experience: v })} placeholder="10" />
+              <div className="sm:col-span-2">
+                <label className="block text-sm font-bold mb-2">Coaching Bio</label>
+                <textarea value={coachForm.bio} onChange={(e) => setCoachForm({ ...coachForm, bio: e.target.value })} rows={3} className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition" placeholder="Tell us about your background, philosophy, and accomplishments." />
+              </div>
+            </div>
+          )}
+          {registerRole === 'director' && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <Input label="Full Name *" required value={directorForm.name} onChange={(v) => setDirectorForm({ ...directorForm, name: v })} placeholder="Director Name" />
+              <Input label="Email *" type="email" required value={directorForm.email} onChange={(v) => setDirectorForm({ ...directorForm, email: v })} placeholder="director@org.com" />
+              <Input label="Phone *" type="tel" required value={directorForm.phone} onChange={(v) => setDirectorForm({ ...directorForm, phone: v })} placeholder="555-123-4567" />
+              <StateCityPicker state={directorForm.state} city={directorForm.city} onState={(s) => setDirectorForm({ ...directorForm, state: s, city: '' })} onCity={(c) => setDirectorForm({ ...directorForm, city: c })} />
+              <Input label="Organization *" required value={directorForm.organization} onChange={(v) => setDirectorForm({ ...directorForm, organization: v })} placeholder="Hoops Tournaments LLC" />
+              <Input label="Years Running Events *" type="number" required value={directorForm.experience} onChange={(v) => setDirectorForm({ ...directorForm, experience: v })} placeholder="5" />
+              <div className="sm:col-span-2">
+                <label className="block text-sm font-bold mb-2">About Your Programs</label>
+                <textarea value={directorForm.bio} onChange={(e) => setDirectorForm({ ...directorForm, bio: e.target.value })} rows={3} className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition" placeholder="What kinds of camps or tournaments do you run?" />
+              </div>
+            </div>
+          )}
+          <button type="submit" className="w-full py-4 px-6 bg-orange-500 hover:bg-orange-600 text-white font-bold uppercase tracking-wide rounded-xl transition shadow-lg shadow-orange-500/30">Create Account</button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+/* ============================== DASHBOARD ============================== */
+function DashboardPage(props: any) {
+  const {
+    currentRole, currentName, profilePicture, handleProfilePictureUpload, resetProfilePicture,
+    playerProfile, coachProfile, directorProfile,
+    editingProfile, startEditProfile, saveProfile, cancelEditProfile,
+    profileDraft, setProfileDraft, coachDraft, setCoachDraft, directorDraft, setDirectorDraft,
+    playerStats, editingStats, startEditStats, saveStats, cancelEditStats, statsDraft, setStatsDraft,
+    playerFilm, setPlayerFilm,
+    savedIds, toggleSaved, allPrograms, userPrograms, onAddProgram,
+    onSelectProgram, onMessages, unreadMessages, onLogout, onMessagePlayer,
+  } = props;
+  const [section, setSection] = useState<'overview' | 'saved' | 'find-players' | 'my-programs'>('overview');
+  const subtitle = currentRole === 'player' ? `${playerProfile.position} • ${playerProfile.age} yrs` : currentRole === 'coach' ? `${coachProfile.team}` : `${directorProfile.organization}`;
+  const savedPrograms = allPrograms.filter((p: Opportunity) => savedIds.includes(p.id));
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div className="md:col-span-1">
+          <div className="bg-white border border-gray-200 rounded-2xl p-5 sticky top-20">
+            <div className="relative w-24 h-24 mx-auto mb-4">
+              {profilePicture ? <img src={profilePicture} alt="profile" className="w-24 h-24 rounded-full object-cover ring-4 ring-orange-500/20" /> : <div className="w-24 h-24 bg-gradient-to-br from-orange-400 to-orange-600 rounded-full flex items-center justify-center text-3xl font-black text-white ring-4 ring-orange-500/20">{currentName.charAt(0).toUpperCase()}</div>}
+              <label className="absolute bottom-0 right-0 w-8 h-8 bg-[#0c1729] hover:bg-[#1a2540] rounded-full flex items-center justify-center cursor-pointer border-2 border-white shadow"><Camera className="w-4 h-4 text-white" /><input type="file" accept="image/*" onChange={handleProfilePictureUpload} className="hidden" /></label>
+            </div>
+            <h3 className="text-lg font-black text-center mb-1 tracking-tight">{currentName}</h3>
+            <p className="text-xs text-gray-600 text-center mb-1 uppercase tracking-wide font-bold text-orange-600">{currentRole}</p>
+            <p className="text-sm text-gray-600 text-center mb-3">{subtitle}</p>
+            {profilePicture && <button onClick={resetProfilePicture} className="block mx-auto text-xs text-gray-500 hover:text-orange-600 underline mb-4">Reset to default</button>}
+
+            <div className="space-y-1 border-t border-gray-200 pt-4">
+              <DashLink active={section === 'overview'} onClick={() => setSection('overview')} icon={<User className="w-4 h-4" />} label="Profile" />
+              <DashLink active={section === 'saved'} onClick={() => setSection('saved')} icon={<Bookmark className="w-4 h-4" />} label="Saved" badge={savedIds.length} />
+              {currentRole === 'coach' && <DashLink active={section === 'find-players'} onClick={() => setSection('find-players')} icon={<Search className="w-4 h-4" />} label="Find Players" />}
+              {currentRole === 'director' && <DashLink active={section === 'my-programs'} onClick={() => setSection('my-programs')} icon={<Trophy className="w-4 h-4" />} label="My Programs" badge={userPrograms.length} />}
+              <button onClick={onMessages} className="w-full flex items-center justify-between px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg transition">
+                <span className="flex items-center gap-2"><MessageCircle className="w-4 h-4" /> Messages</span>
+                {unreadMessages > 0 && <span className="bg-orange-500 text-white text-xs px-2 py-0.5 rounded-full font-bold">{unreadMessages}</span>}
+              </button>
+            </div>
+
+            <div className="border-t border-gray-200 pt-3 mt-3">
+              <button onClick={onLogout} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg transition"><LogOut className="w-4 h-4" /> Logout</button>
+            </div>
+          </div>
+        </div>
+
+        <div className="md:col-span-3 space-y-6">
+          {section === 'overview' && (
+            <>
+              {/* PROFILE CARD */}
+              <Card title={currentRole === 'player' ? 'Player Profile' : currentRole === 'coach' ? 'Coach Profile' : 'Director Profile'} action={!editingProfile ? <button onClick={startEditProfile} className="flex items-center gap-1 px-3 py-1.5 text-sm font-bold text-orange-600 hover:bg-orange-50 rounded-lg transition"><Edit2 className="w-4 h-4" /> Edit</button> : <div className="flex gap-2"><button onClick={cancelEditProfile} className="px-3 py-1.5 text-sm font-bold text-gray-600 hover:bg-gray-100 rounded-lg">Cancel</button><button onClick={saveProfile} className="flex items-center gap-1 px-3 py-1.5 text-sm font-bold bg-orange-500 hover:bg-orange-600 text-white rounded-lg"><Check className="w-4 h-4" /> Save</button></div>}>
+                {currentRole === 'player' && playerProfile && !editingProfile && (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <ProfileField label="Position" value={playerProfile.position} />
+                    <ProfileField label="Height" value={`${playerProfile.height}"`} />
+                    <ProfileField label="Weight" value={`${playerProfile.weight} lbs`} />
+                    <ProfileField label="Age" value={playerProfile.age} />
+                    <ProfileField label="Email" value={playerProfile.email} />
+                    <ProfileField label="Phone" value={playerProfile.phone} />
+                    <ProfileField label="Location" value={`${playerProfile.city}, ${playerProfile.state}`} />
+                    <ProfileField label="School" value={playerProfile.school || '—'} />
+                  </div>
+                )}
+                {currentRole === 'player' && editingProfile && profileDraft && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Input label="Name" value={profileDraft.name} onChange={(v) => setProfileDraft({ ...profileDraft, name: v })} />
+                    <Input label="Email" value={profileDraft.email} onChange={(v) => setProfileDraft({ ...profileDraft, email: v })} />
+                    <Input label="Phone" value={profileDraft.phone} onChange={(v) => setProfileDraft({ ...profileDraft, phone: v })} />
+                    <StateCityPicker state={profileDraft.state} city={profileDraft.city} onState={(s) => setProfileDraft({ ...profileDraft, state: s, city: '' })} onCity={(c) => setProfileDraft({ ...profileDraft, city: c })} />
+                    <Select label="Position" value={profileDraft.position} onChange={(v) => setProfileDraft({ ...profileDraft, position: v })} options={POSITIONS.map(p => ({ id: p, label: p }))} />
+                    <Input label="Age" type="number" value={profileDraft.age} onChange={(v) => setProfileDraft({ ...profileDraft, age: v })} />
+                    <Input label="Height (in)" type="number" value={profileDraft.height} onChange={(v) => setProfileDraft({ ...profileDraft, height: v })} />
+                    <Input label="Weight (lbs)" type="number" value={profileDraft.weight} onChange={(v) => setProfileDraft({ ...profileDraft, weight: v })} />
+                    <div className="sm:col-span-2"><Input label="School" value={profileDraft.school} onChange={(v) => setProfileDraft({ ...profileDraft, school: v })} /></div>
+                  </div>
+                )}
+                {currentRole === 'coach' && coachProfile && !editingProfile && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                    <ProfileField label="Team" value={coachProfile.team} />
+                    <ProfileField label="Experience" value={`${coachProfile.experience} yrs`} />
+                    <ProfileField label="Location" value={`${coachProfile.city}, ${coachProfile.state}`} />
+                    <ProfileField label="Email" value={coachProfile.email} />
+                    <ProfileField label="Phone" value={coachProfile.phone} />
+                    <div className="col-span-2 sm:col-span-3"><ProfileField label="Bio" value={coachProfile.bio || '—'} /></div>
+                  </div>
+                )}
+                {currentRole === 'coach' && editingProfile && coachDraft && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Input label="Name" value={coachDraft.name} onChange={(v) => setCoachDraft({ ...coachDraft, name: v })} />
+                    <Input label="Email" value={coachDraft.email} onChange={(v) => setCoachDraft({ ...coachDraft, email: v })} />
+                    <Input label="Phone" value={coachDraft.phone} onChange={(v) => setCoachDraft({ ...coachDraft, phone: v })} />
+                    <StateCityPicker state={coachDraft.state} city={coachDraft.city} onState={(s) => setCoachDraft({ ...coachDraft, state: s, city: '' })} onCity={(c) => setCoachDraft({ ...coachDraft, city: c })} />
+                    <Input label="Team" value={coachDraft.team} onChange={(v) => setCoachDraft({ ...coachDraft, team: v })} />
+                    <Input label="Years" type="number" value={coachDraft.experience} onChange={(v) => setCoachDraft({ ...coachDraft, experience: v })} />
+                    <div className="sm:col-span-2">
+                      <label className="block text-sm font-bold mb-2">Bio</label>
+                      <textarea value={coachDraft.bio} onChange={(e) => setCoachDraft({ ...coachDraft, bio: e.target.value })} rows={3} className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:border-orange-500" />
+                    </div>
+                  </div>
+                )}
+                {currentRole === 'director' && directorProfile && !editingProfile && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                    <ProfileField label="Organization" value={directorProfile.organization} />
+                    <ProfileField label="Experience" value={`${directorProfile.experience} yrs`} />
+                    <ProfileField label="Location" value={`${directorProfile.city}, ${directorProfile.state}`} />
+                    <ProfileField label="Email" value={directorProfile.email} />
+                    <ProfileField label="Phone" value={directorProfile.phone} />
+                    <div className="col-span-2 sm:col-span-3"><ProfileField label="About" value={directorProfile.bio || '—'} /></div>
+                  </div>
+                )}
+                {currentRole === 'director' && editingProfile && directorDraft && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Input label="Name" value={directorDraft.name} onChange={(v) => setDirectorDraft({ ...directorDraft, name: v })} />
+                    <Input label="Email" value={directorDraft.email} onChange={(v) => setDirectorDraft({ ...directorDraft, email: v })} />
+                    <Input label="Phone" value={directorDraft.phone} onChange={(v) => setDirectorDraft({ ...directorDraft, phone: v })} />
+                    <StateCityPicker state={directorDraft.state} city={directorDraft.city} onState={(s) => setDirectorDraft({ ...directorDraft, state: s, city: '' })} onCity={(c) => setDirectorDraft({ ...directorDraft, city: c })} />
+                    <Input label="Organization" value={directorDraft.organization} onChange={(v) => setDirectorDraft({ ...directorDraft, organization: v })} />
+                    <Input label="Years" type="number" value={directorDraft.experience} onChange={(v) => setDirectorDraft({ ...directorDraft, experience: v })} />
+                    <div className="sm:col-span-2">
+                      <label className="block text-sm font-bold mb-2">About</label>
+                      <textarea value={directorDraft.bio} onChange={(e) => setDirectorDraft({ ...directorDraft, bio: e.target.value })} rows={3} className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:border-orange-500" />
+                    </div>
+                  </div>
+                )}
+              </Card>
+
+              {/* STATS - players only */}
+              {currentRole === 'player' && (
+                <Card title="Player Stats" action={!editingStats ? <button onClick={startEditStats} className="flex items-center gap-1 px-3 py-1.5 text-sm font-bold text-orange-600 hover:bg-orange-50 rounded-lg"><Edit2 className="w-4 h-4" /> Edit</button> : <div className="flex gap-2"><button onClick={cancelEditStats} className="px-3 py-1.5 text-sm font-bold text-gray-600 hover:bg-gray-100 rounded-lg">Cancel</button><button onClick={saveStats} className="flex items-center gap-1 px-3 py-1.5 text-sm font-bold bg-orange-500 hover:bg-orange-600 text-white rounded-lg"><Check className="w-4 h-4" /> Save</button></div>}>
+                  <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-3 gap-3">
+                    {(Object.keys(STAT_LABELS) as (keyof PlayerStats)[]).map((k) => editingStats ? (
+                      <div key={k}>
+                        <label className="block text-[10px] font-bold text-gray-600 mb-1.5 uppercase tracking-wide">{STAT_LABELS[k]}</label>
+                        <input type="number" value={statsDraft[k]} onChange={(e) => setStatsDraft({ ...statsDraft, [k]: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:border-orange-500" placeholder="0" />
+                      </div>
+                    ) : (
+                      <div key={k} className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl p-4 border border-gray-200">
+                        <p className="text-[10px] font-bold text-gray-600 uppercase tracking-wide mb-1">{STAT_LABELS[k]}</p>
+                        <p className="text-xl font-black">{playerStats[k] || '—'}</p>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
+
+              {/* DIRECTOR ACTIONS */}
+              {currentRole === 'director' && (
+                <Card title="Quick Actions" action={null}>
+                  <button onClick={onAddProgram} className="w-full flex items-center justify-center gap-2 py-4 bg-orange-500 hover:bg-orange-600 text-white font-bold uppercase tracking-wide rounded-xl transition shadow-lg shadow-orange-500/20"><Plus className="w-5 h-5" /> Add New Program</button>
+                </Card>
+              )}
+
+              {/* FILM - players only */}
+              {currentRole === 'player' && (
+                <Card title="Film & Highlights" action={null}>
+                  <label className="block border-2 border-dashed border-gray-300 rounded-xl p-8 text-center hover:bg-gray-50 transition cursor-pointer">
+                    <Upload className="w-10 h-10 text-gray-400 mx-auto mb-3" />
+                    <p className="font-bold mb-1">Upload Game Footage</p>
+                    <p className="text-sm text-gray-600 mb-4">Click to add highlight reels and game film</p>
+                    <input type="file" onChange={(e) => { if (e.target.files?.[0]) setPlayerFilm([...playerFilm, e.target.files[0].name]); }} className="hidden" />
+                    <span className="inline-block px-5 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold uppercase tracking-wide rounded-lg transition">Choose Files</span>
+                  </label>
+                  {playerFilm.length > 0 && (
+                    <div className="mt-5 space-y-2">
+                      {playerFilm.map((f: string, i: number) => (
+                        <div key={i} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                          <Play className="w-5 h-5 text-orange-600" />
+                          <span className="text-sm flex-1 truncate">{f}</span>
+                          <button onClick={() => setPlayerFilm(playerFilm.filter((_: string, x: number) => x !== i))} className="text-gray-400 hover:text-red-600 p-1"><X className="w-4 h-4" /></button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </Card>
+              )}
+            </>
+          )}
+
+          {section === 'saved' && (
+            <Card title={`Saved Programs (${savedPrograms.length})`} action={null}>
+              {savedPrograms.length === 0 ? (
+                <div className="text-center py-12">
+                  <Bookmark className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                  <p className="font-bold mb-1">Nothing saved yet</p>
+                  <p className="text-sm text-gray-600">Click the bookmark on any program to save it here.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {savedPrograms.map((p: Opportunity) => <ProgramCard key={p.id} program={p} onClick={() => onSelectProgram(p)} isSaved={true} onToggleSave={() => toggleSaved(p.id)} compact />)}
+                </div>
+              )}
+            </Card>
+          )}
+
+          {section === 'find-players' && currentRole === 'coach' && (
+            <FindPlayersSection onMessage={onMessagePlayer} />
+          )}
+
+          {section === 'my-programs' && currentRole === 'director' && (
+            <Card title={`My Programs (${userPrograms.length})`} action={<button onClick={onAddProgram} className="flex items-center gap-1 px-3 py-1.5 text-sm font-bold bg-orange-500 hover:bg-orange-600 text-white rounded-lg"><Plus className="w-4 h-4" /> Add</button>}>
+              {userPrograms.length === 0 ? (
+                <div className="text-center py-12">
+                  <Trophy className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                  <p className="font-bold mb-1">No programs yet</p>
+                  <p className="text-sm text-gray-600 mb-4">Add your first camp, tournament, or team to start filling rosters.</p>
+                  <button onClick={onAddProgram} className="px-5 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold uppercase tracking-wide rounded-lg">Add Program</button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {userPrograms.map((p: Opportunity) => <ProgramCard key={p.id} program={p} onClick={() => onSelectProgram(p)} isSaved={savedIds.includes(p.id)} onToggleSave={() => toggleSaved(p.id)} compact />)}
+                </div>
+              )}
+            </Card>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FindPlayersSection({ onMessage }: { onMessage: (p: MockUser) => void }) {
+  const [q, setQ] = useState('');
+  const [pos, setPos] = useState('all');
+  const [stateFilter, setStateFilter] = useState('all');
+  const players = MOCK_USERS.filter(u => u.role === 'Player');
+  const filtered = players.filter(p =>
+    (q === '' || p.name.toLowerCase().includes(q.toLowerCase()) || p.city.toLowerCase().includes(q.toLowerCase())) &&
+    (pos === 'all' || p.position === pos) &&
+    (stateFilter === 'all' || p.state === stateFilter)
+  );
+  return (
+    <Card title="Find Players" action={null}>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+        <div className="sm:col-span-3">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or city..." className="w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-orange-500" />
+          </div>
+        </div>
+        <FilterSelect label="Position" value={pos} onChange={setPos} options={[{ id: 'all', label: 'All' }, ...POSITIONS.map(p => ({ id: p, label: p }))]} />
+        <div className="sm:col-span-2">
+          <FilterSelect label="State" value={stateFilter} onChange={setStateFilter} options={[{ id: 'all', label: 'All States' }, ...US_STATES.map(s => ({ id: s.code, label: s.name }))]} />
+        </div>
+      </div>
+      <div className="space-y-3">
+        {filtered.length === 0 ? <p className="text-center text-gray-500 py-8 text-sm">No players match your search.</p> : filtered.map(p => (
+          <div key={p.id} className="flex items-center gap-4 p-4 border border-gray-200 rounded-xl hover:border-orange-400 hover:shadow-sm transition">
+            <div className="w-12 h-12 bg-gradient-to-br from-orange-400 to-orange-600 rounded-full flex items-center justify-center text-white font-bold flex-shrink-0">{p.name.charAt(0)}</div>
+            <div className="flex-1 min-w-0">
+              <h4 className="font-bold truncate">{p.name}</h4>
+              <p className="text-sm text-gray-600">{p.detail} • {p.city}, {p.state}</p>
+            </div>
+            <button onClick={() => onMessage(p)} className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold uppercase tracking-wide rounded-lg flex items-center gap-1.5"><Send className="w-3.5 h-3.5" /> Message</button>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+/* ============================== MESSAGE CENTER ============================== */
+function MessageCenter(props: any) {
+  const { messages, openMessage, setOpenMessage, onLike, onDelete, replyText, setReplyText, sendReply, composing, setComposing, composeRecipient, setComposeRecipient, composeQuery, setComposeQuery, composeSubject, setComposeSubject, composeBody, setComposeBody, sendNewMessage } = props;
+  const matches = composeQuery.trim() === '' ? [] : MOCK_USERS.filter(u => u.name.toLowerCase().includes(composeQuery.toLowerCase()) || u.city.toLowerCase().includes(composeQuery.toLowerCase())).slice(0, 8);
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+        <div className="flex items-center justify-between p-5 border-b border-gray-200 bg-gray-50">
+          <h1 className="text-2xl font-black tracking-tight">Message Center</h1>
+          <button onClick={() => { setComposing(true); setComposeRecipient(null); }} className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold uppercase tracking-wide rounded-lg flex items-center gap-2 shadow-md shadow-orange-500/20"><Plus className="w-4 h-4" /> New Message</button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 min-h-[500px]">
+          {/* LIST */}
+          <div className="md:col-span-1 border-r border-gray-200 max-h-[600px] overflow-y-auto">
+            {messages.length === 0 ? (
+              <div className="p-8 text-center text-gray-500">
+                <MessageCircle className="w-10 h-10 text-gray-300 mx-auto mb-2" />
+                <p className="text-sm">No messages yet</p>
+              </div>
+            ) : messages.map((m: Message) => (
+              <button key={m.id} onClick={() => setOpenMessage(m)} className={`w-full text-left p-4 border-b border-gray-100 hover:bg-gray-50 transition ${openMessage?.id === m.id ? 'bg-orange-50' : ''} ${!m.read ? 'border-l-4 border-l-orange-500' : ''}`}>
+                <div className="flex items-start justify-between gap-2 mb-1">
+                  <h4 className="text-sm font-bold truncate">{m.fromUserId === 'me' ? `To: ${m.toName}` : m.fromName}</h4>
+                  <span className="text-xs text-gray-400 flex-shrink-0">{m.date}</span>
+                </div>
+                <p className="text-xs font-semibold text-gray-700 mb-1 truncate">{m.subject}</p>
+                <p className="text-xs text-gray-500 truncate">{m.body}</p>
+                <div className="flex items-center gap-2 mt-2">
+                  {m.liked && <Heart className="w-3 h-3 fill-red-500 text-red-500" />}
+                  {!m.read && <span className="text-[10px] font-bold text-orange-600 uppercase">New</span>}
+                </div>
+              </button>
+            ))}
+          </div>
+
+          {/* DETAIL / COMPOSE */}
+          <div className="md:col-span-2 p-6">
+            {composing ? (
+              <div>
+                <div className="flex items-center justify-between mb-5">
+                  <h2 className="text-xl font-black tracking-tight">New Message</h2>
+                  <button onClick={() => setComposing(false)} className="p-1.5 hover:bg-gray-100 rounded-lg"><X className="w-5 h-5" /></button>
+                </div>
+                {!composeRecipient ? (
+                  <div>
+                    <label className="block text-sm font-bold mb-2">To</label>
+                    <div className="relative mb-3">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                      <input value={composeQuery} onChange={(e) => setComposeQuery(e.target.value)} placeholder="Search players, coaches, directors..." className="w-full pl-10 pr-3 py-3 border border-gray-300 rounded-xl text-sm focus:outline-none focus:border-orange-500" autoFocus />
+                    </div>
+                    {matches.length > 0 && (
+                      <div className="space-y-1 border border-gray-200 rounded-xl overflow-hidden">
+                        {matches.map(u => (
+                          <button key={u.id} onClick={() => setComposeRecipient(u)} className="w-full flex items-center gap-3 p-3 hover:bg-orange-50 transition text-left border-b border-gray-100 last:border-b-0">
+                            <div className="w-9 h-9 bg-gradient-to-br from-orange-400 to-orange-600 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0">{u.name.charAt(0)}</div>
+                            <div className="flex-1 min-w-0">
+                              <p className="font-bold text-sm truncate">{u.name}</p>
+                              <p className="text-xs text-gray-600 truncate">{u.role} • {u.detail} • {u.city}, {u.state}</p>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {composeQuery && matches.length === 0 && <p className="text-sm text-gray-500 text-center py-4">No users found.</p>}
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between p-3 bg-orange-50 rounded-xl border border-orange-200">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-gradient-to-br from-orange-400 to-orange-600 rounded-full flex items-center justify-center text-white font-bold">{composeRecipient.name.charAt(0)}</div>
+                        <div>
+                          <p className="font-bold text-sm">{composeRecipient.name}</p>
+                          <p className="text-xs text-gray-600">{composeRecipient.role} • {composeRecipient.city}, {composeRecipient.state}</p>
+                        </div>
+                      </div>
+                      <button onClick={() => setComposeRecipient(null)} className="text-xs text-orange-600 font-bold hover:underline">Change</button>
+                    </div>
+                    <Input label="Subject" value={composeSubject} onChange={setComposeSubject} placeholder="Message subject" />
+                    <div>
+                      <label className="block text-sm font-bold mb-2">Message</label>
+                      <textarea value={composeBody} onChange={(e) => setComposeBody(e.target.value)} rows={6} placeholder="Write your message..." className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:border-orange-500" />
+                    </div>
+                    <button onClick={sendNewMessage} disabled={!composeSubject.trim() || !composeBody.trim()} className="w-full py-3 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold uppercase tracking-wide rounded-xl flex items-center justify-center gap-2"><Send className="w-4 h-4" /> Send Message</button>
+                  </div>
+                )}
+              </div>
+            ) : openMessage ? (
+              <div>
+                <div className="flex items-start justify-between mb-4">
+                  <div>
+                    <p className="text-xs text-gray-500 uppercase tracking-wide font-bold mb-1">{openMessage.fromUserId === 'me' ? 'Sent to' : 'From'}</p>
+                    <h3 className="text-xl font-black tracking-tight">{openMessage.fromUserId === 'me' ? openMessage.toName : openMessage.fromName}</h3>
+                    <p className="text-sm text-gray-600 mt-1">{openMessage.subject}</p>
+                    <p className="text-xs text-gray-400 mt-1">{openMessage.date}</p>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button onClick={() => onLike(openMessage.id)} className="p-2 hover:bg-gray-100 rounded-lg" title="Like"><Heart className={`w-4 h-4 ${openMessage.liked ? 'fill-red-500 text-red-500' : 'text-gray-400'}`} /></button>
+                    <button onClick={() => onDelete(openMessage.id)} className="p-2 hover:bg-red-50 rounded-lg" title="Delete"><Trash2 className="w-4 h-4 text-gray-400 hover:text-red-600" /></button>
+                  </div>
+                </div>
+                <div className="bg-gray-50 rounded-xl p-5 mb-5">
+                  <p className="text-gray-800 leading-relaxed text-sm">{openMessage.body}</p>
+                </div>
+                <div>
+                  <label className="block text-sm font-bold mb-2">Reply</label>
+                  <textarea value={replyText} onChange={(e) => setReplyText(e.target.value)} rows={4} placeholder="Type your reply..." className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:border-orange-500 mb-3" />
+                  <button onClick={sendReply} disabled={!replyText.trim()} className="px-6 py-2.5 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white text-sm font-bold uppercase tracking-wide rounded-lg flex items-center gap-2"><Send className="w-4 h-4" /> Send Reply</button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center h-full text-center py-12">
+                <MessageCircle className="w-16 h-16 text-gray-300 mb-4" />
+                <p className="font-bold text-gray-700 mb-1">Select a message</p>
+                <p className="text-sm text-gray-500">Or start a new conversation.</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================== ADD PROGRAM ============================== */
+function AddProgramPage(props: any) {
+  const { newProgram, setNewProgram, newProgramImage, setNewProgramImage, submitProgram, programAdded, onBack } = props;
+  const stateObj = US_STATES.find(s => s.code === newProgram.state);
+  const cityOptions = stateObj ? stateObj.cities : [];
+  const ageOpts = ['6-8', '8-10', '10-12', '12-14', '14-16', '16-18'];
+  const onImg = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (f) {
+      const r = new FileReader();
+      r.onload = (ev) => { if (ev.target?.result) setNewProgramImage(ev.target.result as string); };
+      r.readAsDataURL(f);
+    }
+  };
+  const toggleAge = (age: string) => {
+    const cur = newProgram.ageRanges || [];
+    setNewProgram({ ...newProgram, ageRanges: cur.includes(age) ? cur.filter((a: string) => a !== age) : [...cur, age] });
+  };
+  return (
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <button onClick={onBack} className="text-sm text-gray-600 hover:text-orange-600 font-semibold mb-4 flex items-center gap-1">← Back to Dashboard</button>
+      <div className="bg-white border border-gray-200 rounded-2xl p-8 shadow-sm">
+        <h1 className="text-3xl font-black tracking-tight mb-2">Add a Program</h1>
+        <p className="text-gray-600 mb-6">Fill out the details and your program goes live in the Find feed.</p>
+        {programAdded && <div className="bg-green-50 border border-green-200 rounded-xl p-4 mb-6 flex items-center gap-3"><Check className="w-5 h-5 text-green-600" /><p className="text-sm font-semibold text-green-800">Program added successfully and is now live.</p></div>}
+        <form onSubmit={submitProgram} className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <Input label="Program Name *" required value={newProgram.name || ''} onChange={(v) => setNewProgram({ ...newProgram, name: v })} placeholder="Summer Hoops Camp" />
+            <Select label="Type *" required value={newProgram.category || 'camps'} onChange={(v) => setNewProgram({ ...newProgram, category: v })} options={[{ id: 'camps', label: 'Camp' }, { id: 'tournament', label: 'Tournament' }, { id: 'team', label: 'Team' }]} />
+            <Select label="State *" required value={newProgram.state || ''} onChange={(v) => setNewProgram({ ...newProgram, state: v, city: '' })} options={[{ id: '', label: 'Select State' }, ...US_STATES.map(s => ({ id: s.code, label: s.name }))]} />
+            <Select label="City *" required value={newProgram.city || ''} onChange={(v) => setNewProgram({ ...newProgram, city: v })} options={[{ id: '', label: 'Select City' }, ...cityOptions.map(c => ({ id: c, label: c }))]} />
+            <Input label="Start Date *" required value={newProgram.startDate || ''} onChange={(v) => setNewProgram({ ...newProgram, startDate: v })} placeholder="June 15" />
+            <Input label="End Date *" required value={newProgram.endDate || ''} onChange={(v) => setNewProgram({ ...newProgram, endDate: v })} placeholder="June 22" />
+            <Input label="Price *" required value={newProgram.price || ''} onChange={(v) => setNewProgram({ ...newProgram, price: v })} placeholder="$299 or $500/team" />
+            <Select label="Level *" required value={newProgram.level || 'Intermediate'} onChange={(v) => setNewProgram({ ...newProgram, level: v })} options={['Beginner', 'Intermediate', 'Advanced', 'Elite'].map(l => ({ id: l, label: l }))} />
+          </div>
+
+          <div>
+            <label className="block text-sm font-bold mb-2">Age Groups *</label>
+            <div className="flex flex-wrap gap-2">
+              {ageOpts.map(age => (
+                <button type="button" key={age} onClick={() => toggleAge(age)} className={`px-3 py-1.5 rounded-full text-sm font-bold transition ${(newProgram.ageRanges || []).includes(age) ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>{age} yrs</button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-bold mb-2">Description *</label>
+            <textarea required value={newProgram.description || ''} onChange={(e) => setNewProgram({ ...newProgram, description: e.target.value })} rows={4} className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:border-orange-500" placeholder="What makes your program special?" />
+          </div>
+
+          <div>
+            <label className="block text-sm font-bold mb-2">Program Photo</label>
+            <label className="block border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:bg-gray-50 transition cursor-pointer">
+              {newProgramImage ? (
+                <div>
+                  <img src={newProgramImage} alt="preview" className="max-h-40 mx-auto rounded-lg mb-3 object-cover" />
+                  <p className="text-xs text-gray-600">Click to replace</p>
+                </div>
+              ) : (
+                <>
+                  <Camera className="w-8 h-8 text-gray-400 mx-auto mb-2" />
+                  <p className="text-sm text-gray-600 mb-2">Click to upload a program photo</p>
+                  <span className="inline-block px-4 py-1.5 bg-orange-500 text-white text-xs font-bold uppercase rounded-lg">Choose Image</span>
+                </>
+              )}
+              <input type="file" accept="image/*" onChange={onImg} className="hidden" />
+            </label>
+          </div>
+
+          <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
+            <h3 className="text-xs font-bold uppercase tracking-wide text-gray-600 mb-2">Director Contact (auto-filled)</h3>
+            <p className="text-sm text-gray-700">Your name, email, and phone from your director profile will be shared with families who view this program.</p>
+          </div>
+
+          <button type="submit" className="w-full py-4 bg-orange-500 hover:bg-orange-600 text-white font-bold uppercase tracking-wide rounded-xl transition shadow-lg shadow-orange-500/30">Publish Program</button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+/* ============================== PROGRAM MODAL ============================== */
+function ProgramModal(props: any) {
+  const { program, onClose, reviews, newReviewRating, setNewReviewRating, newReviewText, setNewReviewText, newReviewRole, setNewReviewRole, submitReview, isSaved, toggleSaved, onRegister } = props;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto" onClick={onClose}>
+      <div className="bg-white rounded-2xl max-w-3xl w-full my-8 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="relative h-72 overflow-hidden rounded-t-2xl">
+          <ImgWithFallback src={program.image || BBALL_IMAGES[program.id % BBALL_IMAGES.length]} alt={program.name} className="w-full h-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+          <button onClick={onClose} className="absolute top-4 right-4 p-2 bg-white/95 hover:bg-white rounded-full text-gray-900 shadow-lg" aria-label="Close"><X className="w-5 h-5" /></button>
+          <button onClick={toggleSaved} className="absolute top-4 right-16 p-2 bg-white/95 hover:bg-white rounded-full shadow-lg" aria-label={isSaved ? 'Unsave' : 'Save'}><Bookmark className={`w-5 h-5 ${isSaved ? 'fill-orange-500 text-orange-500' : 'text-gray-700'}`} /></button>
+          <div className="absolute bottom-4 left-6 right-6">
+            <span className="inline-block px-2 py-1 bg-orange-500 text-white text-xs font-bold uppercase tracking-wide rounded mb-2">{program.category}</span>
+            <h2 className="text-3xl font-black text-white tracking-tight">{program.name}</h2>
+            <p className="text-orange-300 font-semibold">{program.organization}</p>
+          </div>
+        </div>
+
+        <div className="p-8">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+            <Stat2 label="Location" value={`${program.city}, ${program.state}`} />
+            <Stat2 label="Dates" value={`${program.startDate}–${program.endDate}`} />
+            <Stat2 label="Price" value={program.price} highlight />
+            <Stat2 label="Level" value={program.level} />
+          </div>
+
+          <div className="bg-orange-50 border border-orange-200 rounded-xl p-5 mb-6">
+            <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wide mb-3">Contact</h3>
+            <div className="space-y-2">
+              <a href={`tel:${program.contactNumber}`} className="flex items-center gap-3 p-2 hover:bg-orange-100 rounded-lg transition"><Phone className="w-4 h-4 text-orange-600" /><span className="text-sm font-semibold">{program.contactNumber}</span></a>
+              <a href={`mailto:${program.contactEmail}`} className="flex items-center gap-3 p-2 hover:bg-orange-100 rounded-lg transition"><Mail className="w-4 h-4 text-orange-600" /><span className="text-sm font-semibold">{program.contactEmail}</span></a>
+            </div>
+          </div>
+
+          <div className="mb-6">
+            <h3 className="text-xs font-bold uppercase tracking-wide mb-2">Program Overview</h3>
+            <p className="text-gray-700 leading-relaxed text-sm">{program.campDetails}</p>
+          </div>
+
+          <div className="border-t border-gray-200 pt-6 mb-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xs font-bold uppercase tracking-wide">Reviews ({reviews.length})</h3>
+              {reviews.length > 0 && <div className="flex items-center gap-1">{[1, 2, 3, 4, 5].map(s => <Star key={s} className={`w-4 h-4 ${s <= Math.round(program.rating) ? 'fill-orange-500 text-orange-500' : 'text-gray-300'}`} />)}<span className="ml-2 text-sm font-bold">{program.rating.toFixed(1)}</span></div>}
+            </div>
+
+            <div className="space-y-3 mb-5 max-h-72 overflow-y-auto pr-2">
+              {reviews.length === 0 ? <p className="text-sm text-gray-500 text-center py-4">No reviews yet. Be the first to share.</p> : reviews.map((r: Review) => (
+                <div key={r.id} className="border border-gray-200 rounded-xl p-4 bg-gray-50/50">
+                  <div className="flex items-center justify-between mb-2">
+                    <div>
+                      <p className="font-bold text-sm">{r.author}</p>
+                      <p className="text-xs text-gray-500">{r.authorRole} • {r.date}</p>
+                    </div>
+                    <div className="flex items-center gap-0.5">{[1, 2, 3, 4, 5].map(s => <Star key={s} className={`w-3.5 h-3.5 ${s <= r.rating ? 'fill-orange-500 text-orange-500' : 'text-gray-300'}`} />)}</div>
+                  </div>
+                  <p className="text-sm text-gray-700">{r.text}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
+              <h4 className="font-bold text-sm mb-3">Write a Review</h4>
+              <div className="flex flex-wrap gap-3 mb-3">
+                <div>
+                  <label className="block text-xs font-bold text-gray-600 mb-1 uppercase">Rating</label>
+                  <div className="flex items-center gap-1">{[1, 2, 3, 4, 5].map(s => <button key={s} type="button" onClick={() => setNewReviewRating(s)}><Star className={`w-6 h-6 ${s <= newReviewRating ? 'fill-orange-500 text-orange-500' : 'text-gray-300'}`} /></button>)}</div>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-600 mb-1 uppercase">I am a</label>
+                  <select value={newReviewRole} onChange={(e) => setNewReviewRole(e.target.value as any)} className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-orange-500">
+                    <option value="Player">Player</option><option value="Parent">Parent</option><option value="Coach">Coach</option>
+                  </select>
+                </div>
+              </div>
+              <textarea value={newReviewText} onChange={(e) => setNewReviewText(e.target.value)} rows={3} placeholder="Share your experience with this program..." className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-orange-500 mb-3" />
+              <button onClick={submitReview} disabled={!newReviewText.trim()} className="px-5 py-2 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white text-sm font-bold uppercase tracking-wide rounded-lg">Submit Review</button>
+            </div>
+          </div>
+
+          <div className="flex gap-3">
+            <button onClick={onClose} className="flex-1 py-3 px-6 bg-gray-100 hover:bg-gray-200 font-bold uppercase tracking-wide rounded-xl">Close</button>
+            <button onClick={onRegister} className="flex-1 py-3 px-6 bg-orange-500 hover:bg-orange-600 text-white font-bold uppercase tracking-wide rounded-xl shadow-lg shadow-orange-500/20">Register Now</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================== SHARED ============================== */
+function NavLink({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return <button onClick={onClick} className={`px-3 py-2 text-sm font-bold uppercase tracking-wide transition rounded-lg ${active ? 'text-orange-400' : 'text-gray-300 hover:text-white hover:bg-white/5'}`}>{children}</button>;
+}
+function Stat({ value, label }: { value: string; label: string }) {
+  return <div><p className="text-3xl sm:text-4xl font-black text-orange-500">{value}</p><p className="text-xs sm:text-sm text-gray-400 mt-1 uppercase tracking-wide">{label}</p></div>;
+}
+function FeatureCard({ icon, title, body }: { icon: React.ReactNode; title: string; body: string }) {
+  return <div className="text-center p-6"><div className="w-14 h-14 bg-orange-500 rounded-xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-orange-500/30">{icon}</div><h3 className="text-xl font-black mb-3 tracking-tight">{title}</h3><p className="text-gray-600">{body}</p></div>;
+}
+function Card({ title, children, action }: { title: string; children: React.ReactNode; action: React.ReactNode }) {
+  return <div className="bg-white border border-gray-200 rounded-2xl p-6"><div className="flex items-center justify-between mb-5"><h2 className="text-xl font-black tracking-tight">{title}</h2>{action}</div>{children}</div>;
+}
 function ProfileField({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">{label}</p>
-      <p className="text-sm font-bold text-gray-900 break-words">{value}</p>
-    </div>
-  );
+  return <div><p className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">{label}</p><p className="text-sm font-bold break-words">{value}</p></div>;
 }
-
 function Input({ label, value, onChange, type = 'text', required, placeholder }: { label: string; value: string; onChange: (v: string) => void; type?: string; required?: boolean; placeholder?: string }) {
+  return <div><label className="block text-sm font-bold mb-2">{label}</label><input type={type} required={required} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="w-full px-4 py-3 border border-gray-300 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition" /></div>;
+}
+function Select({ label, value, onChange, options, required }: { label: string; value: string; onChange: (v: string) => void; options: { id: string; label: string }[]; required?: boolean }) {
+  return <div><label className="block text-sm font-bold mb-2">{label}</label><select required={required} value={value} onChange={(e) => onChange(e.target.value)} className="w-full px-4 py-3 border border-gray-300 rounded-xl text-gray-900 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition bg-white">{options.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}</select></div>;
+}
+function FilterSelect({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: { id: string; label: string }[] }) {
+  return <div><label className="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-2">{label}</label><select value={value} onChange={(e) => onChange(e.target.value)} className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:border-orange-500 bg-white">{options.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}</select></div>;
+}
+function StateCityPicker({ state, city, onState, onCity }: { state: string; city: string; onState: (v: string) => void; onCity: (v: string) => void }) {
+  const stateObj = US_STATES.find(s => s.code === state);
   return (
-    <div>
-      <label className="block text-sm font-bold text-gray-900 mb-2">{label}</label>
-      <input type={type} required={required} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="w-full px-4 py-3 border border-gray-300 rounded text-gray-900 placeholder-gray-400 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition" />
+    <>
+      <Select label="State *" required value={state} onChange={onState} options={[{ id: '', label: 'Select State' }, ...US_STATES.map(s => ({ id: s.code, label: s.name }))]} />
+      <Select label="City *" required value={city} onChange={onCity} options={[{ id: '', label: stateObj ? 'Select City' : 'Select State first' }, ...(stateObj?.cities.map(c => ({ id: c, label: c })) || [])]} />
+    </>
+  );
+}
+function RoleTile({ active, onClick, icon, title, desc }: { active: boolean; onClick: () => void; icon: React.ReactNode; title: string; desc: string }) {
+  return <button type="button" onClick={onClick} className={`p-4 border-2 rounded-xl text-left transition ${active ? 'border-orange-500 bg-orange-50 shadow-sm' : 'border-gray-200 hover:border-gray-400'}`}><div className={`w-9 h-9 rounded-lg flex items-center justify-center mb-2 ${active ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-600'}`}>{icon}</div><h3 className="font-black text-sm tracking-tight">{title}</h3><p className="text-xs text-gray-600 mt-0.5">{desc}</p></button>;
+}
+function DashLink({ active, onClick, icon, label, badge }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string; badge?: number }) {
+  return <button onClick={onClick} className={`w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg transition ${active ? 'bg-orange-50 text-orange-700 font-bold' : 'text-gray-700 hover:bg-gray-100'}`}><span className="flex items-center gap-2">{icon} {label}</span>{badge !== undefined && badge > 0 && <span className="bg-orange-500 text-white text-xs px-2 py-0.5 rounded-full font-bold">{badge}</span>}</button>;
+}
+function Stat2({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
+  return <div className="bg-gray-50 p-3 rounded-lg"><p className="text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-1">{label}</p><p className={`text-sm font-bold ${highlight ? 'text-orange-600' : ''}`}>{value}</p></div>;
+}
+
+function ProgramCard({ program, onClick, isSaved, onToggleSave, compact }: { program: Opportunity; onClick: () => void; isSaved: boolean; onToggleSave: () => void; compact?: boolean }) {
+  return (
+    <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden hover:shadow-xl hover:-translate-y-0.5 transition-all cursor-pointer group" onClick={onClick}>
+      <div className={`relative ${compact ? 'h-32' : 'h-44'} overflow-hidden`}>
+        <ImgWithFallback src={program.image || BBALL_IMAGES[program.id % BBALL_IMAGES.length]} alt={program.name} className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+        <div className="absolute top-3 left-3"><span className="inline-block px-2 py-1 bg-orange-500 text-white text-[10px] font-bold uppercase tracking-wide rounded">{program.level}</span></div>
+        <div className="absolute top-3 right-3 flex gap-1">
+          <button onClick={(e) => { e.stopPropagation(); onToggleSave(); }} className="p-1.5 bg-white/95 hover:bg-white rounded-lg shadow" aria-label={isSaved ? 'Unsave' : 'Save'}><Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-orange-500 text-orange-500' : 'text-gray-700'}`} /></button>
+          {program.rating > 0 && <div className="bg-white/95 px-2 py-1 rounded flex items-center gap-1"><Star className="w-3 h-3 fill-orange-500 text-orange-500" /><span className="text-xs font-bold">{program.rating.toFixed(1)}</span></div>}
+        </div>
+      </div>
+      <div className="p-5">
+        <h3 className="text-base font-bold mb-1 line-clamp-1">{program.name}</h3>
+        <p className="text-sm text-orange-600 font-semibold mb-3 line-clamp-1">{program.organization}</p>
+        <div className="space-y-1.5 mb-4">
+          <div className="flex items-center gap-2 text-gray-600 text-sm"><MapPin className="w-3.5 h-3.5 text-gray-400" /><span className="truncate">{program.city}, {program.state}</span></div>
+          <div className="flex items-center gap-2 text-gray-600 text-sm"><Calendar className="w-3.5 h-3.5 text-gray-400" /><span>{program.startDate} – {program.endDate}</span></div>
+          <div className="flex items-center gap-2 text-sm"><DollarSign className="w-3.5 h-3.5 text-gray-400" /><span className="font-bold">{program.price}</span></div>
+        </div>
+        <div className="flex items-center justify-between pt-3 border-t border-gray-100">
+          <div className="flex gap-1 flex-wrap">{program.ageRanges.slice(0, 2).map(age => <span key={age} className="text-[10px] bg-gray-100 text-gray-700 px-2 py-0.5 rounded font-semibold">{age}</span>)}</div>
+          <span className="text-xs text-gray-500">{program.reviews} {program.reviews === 1 ? 'review' : 'reviews'}</span>
+        </div>
+      </div>
     </div>
   );
 }
 
-function FilterSelect({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: { id: string; label: string }[] }) {
+function ImgWithFallback({ src, alt, className }: { src: string; alt: string; className?: string }) {
+  const fallback = useRef(false);
   return (
-    <div>
-      <label className="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-2">{label}</label>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-900 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 bg-white">
-        {options.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
-      </select>
-    </div>
+    <img
+      src={src}
+      alt={alt}
+      className={className}
+      loading="lazy"
+      onError={(e) => {
+        if (!fallback.current) {
+          fallback.current = true;
+          (e.currentTarget as HTMLImageElement).src = FALLBACK_IMAGE;
+        }
+      }}
+    />
   );
 }
