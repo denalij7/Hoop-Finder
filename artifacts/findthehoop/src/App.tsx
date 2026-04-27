@@ -7,6 +7,7 @@ import type { Opportunity, Review, Message, MockUser } from './data';
 type AssistantCoach = { id: string; name: string; email: string; phone: string };
 type GameEntry = { id: string; date: string; opponent: string; location: string };
 type PracticeEntry = { id: string; day: string; time: string; location: string };
+type RosterPlayer = { id: string; name: string; jersey: string; position: string; contact: string };
 
 type PlayerForm = {
   name: string; email: string; phone: string; state: string; city: string;
@@ -109,6 +110,13 @@ export default function App() {
     { id: 'pr1', day: 'Tuesday', time: '6:30–8:30 PM', location: 'Memorial Rec Center, Court 2' },
     { id: 'pr2', day: 'Thursday', time: '6:30–8:30 PM', location: 'Memorial Rec Center, Court 2' },
     { id: 'pr3', day: 'Saturday', time: '9:00–11:00 AM', location: 'Memorial Rec Center, Court 1' },
+  ]);
+  const [roster, setRoster] = useState<RosterPlayer[]>([
+    { id: 'rp1', name: 'Tyrese Walker', jersey: '3', position: 'PG', contact: '555-100-3001' },
+    { id: 'rp2', name: 'Marcus Bell', jersey: '11', position: 'SG', contact: 'marcus@team.com' },
+    { id: 'rp3', name: 'Jalen Brooks', jersey: '21', position: 'SF', contact: '555-100-3003' },
+    { id: 'rp4', name: 'Devin Carter', jersey: '32', position: 'PF', contact: 'devin@team.com' },
+    { id: 'rp5', name: 'Anthony Reed', jersey: '44', position: 'C', contact: '555-100-3005' },
   ]);
 
   const [newReviewRating, setNewReviewRating] = useState(5);
@@ -464,6 +472,7 @@ export default function App() {
           teamLocation={teamLocation} setTeamLocation={setTeamLocation}
           upcomingGames={upcomingGames} setUpcomingGames={setUpcomingGames}
           practiceSchedule={practiceSchedule} setPracticeSchedule={setPracticeSchedule}
+          roster={roster} setRoster={setRoster}
         />
       )}
 
@@ -557,6 +566,11 @@ function Home({ setActiveTab, searchQuery, setSearchQuery, selectedCategory, set
         </div>
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-32">
           <div className="max-w-3xl">
+            <div className="mb-8 flex justify-start">
+              <div className="scale-150 origin-left sm:scale-[2] sm:ml-2">
+                <Logo size={64} />
+              </div>
+            </div>
             <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-orange-500/15 text-orange-300 text-xs font-bold uppercase tracking-widest rounded-full border border-orange-500/30 mb-6"><Sparkles className="w-3.5 h-3.5" /> Attack The Summer</div>
             <h1 className="text-4xl sm:text-5xl lg:text-7xl font-black leading-[1.05] mb-6 tracking-tight">Your Game.<br/>Your Summer.<br/><span className="text-orange-500">Your Court.</span></h1>
             <p className="text-lg sm:text-xl text-gray-300 mb-8 leading-relaxed max-w-2xl">Discover summer camps, tournaments, and teams across all 50 states. For players chasing exposure, coaches building rosters, and directors filling their gyms.</p>
@@ -867,6 +881,7 @@ function DashboardPage(props: any) {
     teamLocation, setTeamLocation,
     upcomingGames, setUpcomingGames,
     practiceSchedule, setPracticeSchedule,
+    roster, setRoster,
   } = props;
   const [section, setSection] = useState<'overview' | 'saved' | 'find-players' | 'my-programs' | 'team'>('overview');
   const subtitle = currentRole === 'player' ? `${playerProfile.position} • ${playerProfile.age} yrs` : currentRole === 'coach' ? `${coachProfile.team}` : `${directorProfile.organization}`;
@@ -1080,6 +1095,7 @@ function DashboardPage(props: any) {
               teamLocation={teamLocation} setTeamLocation={setTeamLocation}
               upcomingGames={upcomingGames} setUpcomingGames={setUpcomingGames}
               practiceSchedule={practiceSchedule} setPracticeSchedule={setPracticeSchedule}
+              roster={roster} setRoster={setRoster}
             />
           )}
         </div>
@@ -1565,7 +1581,7 @@ function ImgWithFallback({ src, alt, className }: { src: string; alt: string; cl
 
 /* ============================== COACH TEAM SECTION ============================== */
 function CoachTeamSection(props: any) {
-  const { teamName, assistantCoaches, setAssistantCoaches, teamLocation, setTeamLocation, upcomingGames, setUpcomingGames, practiceSchedule, setPracticeSchedule } = props;
+  const { teamName, assistantCoaches, setAssistantCoaches, teamLocation, setTeamLocation, upcomingGames, setUpcomingGames, practiceSchedule, setPracticeSchedule, roster, setRoster } = props;
 
   const [editingLocation, setEditingLocation] = useState(false);
   const [locDraft, setLocDraft] = useState(teamLocation);
@@ -1594,6 +1610,14 @@ function CoachTeamSection(props: any) {
   };
   const removePractice = (id: string) => setPracticeSchedule(practiceSchedule.filter((p: PracticeEntry) => p.id !== id));
 
+  const [newPlayer, setNewPlayer] = useState({ name: '', jersey: '', position: 'PG', contact: '' });
+  const addPlayer = () => {
+    if (!newPlayer.name.trim()) return;
+    setRoster([...roster, { id: `rp${Date.now()}`, ...newPlayer }]);
+    setNewPlayer({ name: '', jersey: '', position: 'PG', contact: '' });
+  };
+  const removePlayer = (id: string) => setRoster(roster.filter((p: RosterPlayer) => p.id !== id));
+
   return (
     <>
       <Card title={`${teamName}`}>
@@ -1613,6 +1637,42 @@ function CoachTeamSection(props: any) {
               </div>
             </div>
           )}
+        </div>
+      </Card>
+
+      <Card title={`Roster (${roster.length})`}>
+        {roster.length === 0 ? (
+          <p className="text-sm text-gray-500 text-center py-4">No players on the roster yet.</p>
+        ) : (
+          <div className="space-y-2 mb-4">
+            {roster.map((p: RosterPlayer) => (
+              <div key={p.id} className="flex items-center justify-between gap-3 p-3 bg-gray-50 rounded-xl border border-gray-200">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 bg-[#2a0a14] rounded-full flex items-center justify-center text-white font-black flex-shrink-0 text-sm">#{p.jersey || '–'}</div>
+                  <div className="min-w-0">
+                    <p className="font-bold text-sm truncate">{p.name} <span className="text-orange-600 font-bold ml-1">{p.position}</span></p>
+                    <p className="text-xs text-gray-600 truncate">{p.contact || '—'}</p>
+                  </div>
+                </div>
+                <button onClick={() => removePlayer(p.id)} className="p-2 hover:bg-red-50 rounded-lg flex-shrink-0" title="Remove"><Trash2 className="w-4 h-4 text-gray-400 hover:text-red-600" /></button>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="border-t border-gray-200 pt-4">
+          <p className="text-xs uppercase tracking-wide font-bold text-gray-500 mb-2">Add Player</p>
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-3">
+            <Input label="Name" value={newPlayer.name} onChange={(v) => setNewPlayer({ ...newPlayer, name: v })} placeholder="Player name" />
+            <Input label="Jersey #" value={newPlayer.jersey} onChange={(v) => setNewPlayer({ ...newPlayer, jersey: v })} placeholder="23" />
+            <div>
+              <label className="block text-xs uppercase tracking-wide font-bold text-gray-500 mb-1">Position</label>
+              <select value={newPlayer.position} onChange={(e) => setNewPlayer({ ...newPlayer, position: e.target.value })} className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 bg-white">
+                {POSITIONS.map(p => <option key={p} value={p}>{p}</option>)}
+              </select>
+            </div>
+            <Input label="Contact" value={newPlayer.contact} onChange={(v) => setNewPlayer({ ...newPlayer, contact: v })} placeholder="Phone or email" />
+          </div>
+          <button onClick={addPlayer} disabled={!newPlayer.name.trim()} className="px-4 py-2 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white text-sm font-bold uppercase tracking-wide rounded-lg flex items-center gap-2"><Plus className="w-4 h-4" /> Add Player</button>
         </div>
       </Card>
 

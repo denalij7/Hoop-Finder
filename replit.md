@@ -6,7 +6,7 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 
 ## Artifacts
 
-- **FindTheHoop** (`artifacts/findthehoop`) — React + Vite web app for discovering basketball camps, tournaments, and teams across all 50 states + DC. Brand colors: deep maroon (`#2a0a14` / `#4a1825`) with orange accent. Features player/coach/director registration, profile dashboard, film upload, program search/filter, iMessage-style threaded chat with auto-replies, and a Coach "My Team" section (assistants, team location, upcoming games, practice schedule). Frontend-only (in-memory data).
+- **FindTheHoop** (`artifacts/findthehoop`) — React + Vite web app for discovering basketball camps, tournaments, and teams across all 50 states + DC. Brand colors: deep maroon (`#2a0a14` / `#4a1825`) with orange accent. Features player/coach/director registration, profile dashboard, film upload, program search/filter, iMessage-style threaded chat with auto-replies, and a Coach "My Team" section (player roster, assistants, team location, upcoming games, practice schedule). Frontend-only (in-memory data). All program images are HTTP-verified AND visually confirmed basketball/youth-camp photos — see `BBALL_IMAGES` and `NAMED_CAMP_IMAGES` in `src/data.ts`. Never add unverified Unsplash IDs to `BBALL_IMAGES`; broken or off-topic IDs cause the placeholder fallback to show.
 - **API Server** (`artifacts/api-server`) — shared Express API (currently unused by FindTheHoop).
 - **Canvas / Mockup Sandbox** (`artifacts/mockup-sandbox`) — design prototyping sandbox.
 

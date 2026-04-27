@@ -112,32 +112,37 @@ export const US_STATES: { code: string; name: string; cities: string[] }[] = [
 
 export const POSITIONS = ['PG', 'SG', 'SF', 'PF', 'C'];
 
+// Verified youth basketball / camp / tournament photos. Every URL has been
+// HTTP-verified AND visually confirmed to depict basketball (hoops, courts,
+// game action, youth players). Do not add unverified IDs — broken or
+// off-topic Unsplash IDs cause the fallback placeholder to show.
 export const BBALL_IMAGES = [
-  'https://images.unsplash.com/photo-1546519638-68711109f54a?w=900&h=540&fit=crop&auto=format',
-  'https://images.unsplash.com/photo-1518614368389-d4c40f4cb59c?w=900&h=540&fit=crop&auto=format',
-  'https://images.unsplash.com/photo-1574623452334-1e0ac2b3ccb4?w=900&h=540&fit=crop&auto=format',
-  'https://images.unsplash.com/photo-1504450758481-7338eba7524a?w=900&h=540&fit=crop&auto=format',
-  'https://images.unsplash.com/photo-1577471488278-16eec37ffcc2?w=900&h=540&fit=crop&auto=format',
-  'https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?w=900&h=540&fit=crop&auto=format',
-  'https://images.unsplash.com/photo-1519861531473-9200262188bf?w=900&h=540&fit=crop&auto=format',
-  'https://images.unsplash.com/photo-1608245449230-4ac19066d2d0?w=900&h=540&fit=crop&auto=format',
-  'https://images.unsplash.com/photo-1505666287802-931dc83948e9?w=900&h=540&fit=crop&auto=format',
-  'https://images.unsplash.com/photo-1494199505258-5f95387f933c?w=900&h=540&fit=crop&auto=format',
-  'https://images.unsplash.com/photo-1520975916090-3105956dac38?w=900&h=540&fit=crop&auto=format',
-  'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=900&h=540&fit=crop&auto=format',
-  'https://images.unsplash.com/photo-1546519638-68711109f54a?w=900&h=540&fit=crop&auto=format&sat=-100',
-  'https://images.unsplash.com/photo-1591491653056-4e0f5f78d23e?w=900&h=540&fit=crop&auto=format',
-  'https://images.unsplash.com/photo-1518605624861-f7b4e9b7e9b1?w=900&h=540&fit=crop&auto=format',
-  'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=900&h=540&fit=crop&auto=format',
-  'https://images.unsplash.com/photo-1546519638-68711109f54a?w=900&h=540&fit=crop&auto=format&blur=0',
-  'https://images.unsplash.com/photo-1564769625905-50e93615e769?w=900&h=540&fit=crop&auto=format',
-  'https://images.unsplash.com/photo-1567427018141-0584cfcbf1b8?w=900&h=540&fit=crop&auto=format',
-  'https://images.unsplash.com/photo-1518605648426-89cf2da90fd1?w=900&h=540&fit=crop&auto=format',
+  'https://images.unsplash.com/photo-1577471488278-16eec37ffcc2?w=900&h=540&fit=crop&auto=format', // game-action dunk #7
+  'https://images.unsplash.com/photo-1608245449230-4ac19066d2d0?w=900&h=540&fit=crop&auto=format', // youth player dunking
+  'https://images.unsplash.com/photo-1505666287802-931dc83948e9?w=900&h=540&fit=crop&auto=format', // youth game B&W
+  'https://images.unsplash.com/photo-1519861531473-9200262188bf?w=900&h=540&fit=crop&auto=format', // Spalding ball on court
+  'https://images.unsplash.com/photo-1494199505258-5f95387f933c?w=900&h=540&fit=crop&auto=format', // hoop + backboard sky
+  'https://images.unsplash.com/photo-1632357027234-a5725394584b?w=900&h=540&fit=crop&auto=format', // orange rim overhead
+  'https://images.unsplash.com/photo-1638699962826-cb914fd1754a?w=900&h=540&fit=crop&auto=format', // silhouette hoop + ball
+  'https://images.unsplash.com/photo-1758544919481-341c9964a570?w=900&h=540&fit=crop&auto=format', // sunset hoop (LA Park)
+  'https://images.unsplash.com/photo-1502736393269-6ca11b688701?w=900&h=540&fit=crop&auto=format', // outdoor court near water
+  'https://images.unsplash.com/photo-1644050093260-11747bfeac35?w=900&h=540&fit=crop&auto=format', // red rim & chains closeup
+  'https://images.unsplash.com/photo-1448542146881-1d78dfb2f674?w=900&h=540&fit=crop&auto=format', // Venice beach courts sunset
+  'https://images.unsplash.com/photo-1574623452334-1e0ac2b3ccb4?w=900&h=540&fit=crop&auto=format', // Spalding basketballs
+  'https://proskillsbasketball.com/wp-content/uploads/2026/03/coed-kids-sitting-courtside-basketball-tournament-scaled.jpg', // youth tournament courtside
 ];
 
 export const BAY_AREA_BLAZE_IMAGE = 'https://images.unsplash.com/photo-1574623452334-1e0ac2b3ccb4?w=900&h=540&fit=crop&auto=format';
 
-export const HERO_IMAGE = 'https://images.unsplash.com/photo-1504450758481-7338eba7524a?w=1600&h=900&fit=crop&auto=format';
+// Famous-named camps get hand-picked basketball photos that fit their theme.
+// Keyed by opportunity id. Falls back to BBALL_IMAGES rotation otherwise.
+export const NAMED_CAMP_IMAGES: Record<number, string> = {
+  1: 'https://images.unsplash.com/photo-1577471488278-16eec37ffcc2?w=900&h=540&fit=crop&auto=format', // King James Elite — game-action dunk
+  2: 'https://images.unsplash.com/photo-1644050093260-11747bfeac35?w=900&h=540&fit=crop&auto=format', // Splash Brothers Shooting — rim closeup
+  3: 'https://images.unsplash.com/photo-1505666287802-931dc83948e9?w=900&h=540&fit=crop&auto=format', // Blue Devils Elite — game B&W
+};
+
+export const HERO_IMAGE = 'https://images.unsplash.com/photo-1448542146881-1d78dfb2f674?w=1600&h=900&fit=crop&auto=format';
 
 export const FALLBACK_IMAGE = 'https://placehold.co/900x540/2a0a14/ff7a1a?text=%F0%9F%8F%80+FindTheHoop&font=montserrat';
 
@@ -241,9 +246,16 @@ const opps: Opportunity[] = [
   { id: 424, name: 'Capital Court Elite (Boys 15U)', organization: 'DC Hoops Elite', instructor: 'Coach Marcus Whitfield', contactNumber: '202-555-4025', contactEmail: 'team@dchoopselite.com', campDetails: 'Washington DC travel team. Mid-Atlantic tournament circuit, recruiter exposure.', state: 'DC', city: 'Washington', startDate: 'April 1', endDate: 'July 31', duration: '4 months', price: '$950/season', level: 'Elite', ageRanges: ['14-16'], description: 'DC elite team', rating: 4.7, reviews: 64, category: 'team' },
 ];
 
-opps[0].image = BBALL_IMAGES[0];
-opps.forEach((o, i) => { if (!o.image) o.image = BBALL_IMAGES[i % BBALL_IMAGES.length]; });
-// Bay Area Blaze Skills Workshop gets a verified basketball image
+// Assign images: famous-named camps get their hand-picked image,
+// everyone else rotates through the verified BBALL_IMAGES pool.
+opps.forEach((o, i) => {
+  if (NAMED_CAMP_IMAGES[o.id]) {
+    o.image = NAMED_CAMP_IMAGES[o.id];
+  } else {
+    o.image = BBALL_IMAGES[i % BBALL_IMAGES.length];
+  }
+});
+// Bay Area Blaze Skills Workshop override
 const bayAreaBlaze = opps.find(o => o.id === 6);
 if (bayAreaBlaze) bayAreaBlaze.image = BAY_AREA_BLAZE_IMAGE;
 
