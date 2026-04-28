@@ -416,7 +416,7 @@ export default function App() {
 
       {/* HOME */}
       {activeTab === 'home' && (
-        <Home setActiveTab={setActiveTab} searchQuery={searchQuery} setSearchQuery={setSearchQuery} selectedCategory={selectedCategory} setSelectedCategory={setSelectedCategory} programs={allPrograms} onSelect={(p) => setSelectedCamp(p)} savedIds={savedIds} toggleSaved={toggleSaved} />
+        <Home setActiveTab={setActiveTab} searchQuery={searchQuery} setSearchQuery={setSearchQuery} selectedCategory={selectedCategory} setSelectedCategory={setSelectedCategory} programs={allPrograms} onSelect={(p) => setSelectedCamp(p)} savedIds={savedIds} toggleSaved={toggleSaved} selectedState={selectedState} setSelectedState={setSelectedState} selectedAge={selectedAge} setSelectedAge={setSelectedAge} selectedDate={selectedDate} setSelectedDate={setSelectedDate} />
       )}
 
       {/* FIND */}
@@ -520,32 +520,32 @@ export default function App() {
       )}
 
       {/* FOOTER */}
-      <footer className="bg-[#2a0a14] text-white py-12 mt-12">
+      <footer className="bg-[#1a0610] text-white py-12 mt-0">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-8 mb-8">
             <div className="sm:col-span-2">
               <Logo size={36} />
-              <p className="text-gray-400 text-sm leading-relaxed mt-4 max-w-md">Where players, coaches, and directors connect — finding camps, tournaments, and teams across all 50 states.</p>
+              <p className="text-gray-300 text-sm leading-relaxed mt-4 max-w-md">Where players, coaches, and directors connect — finding camps, tournaments, and teams across all 50 states.</p>
               <p className="text-orange-400 font-bold uppercase tracking-widest text-xs mt-3">Attack The Summer</p>
             </div>
             <div>
-              <h4 className="font-bold text-sm mb-3 uppercase tracking-wide">Explore</h4>
-              <ul className="space-y-2 text-sm">
-                <li><button onClick={() => setActiveTab('home')} className="text-gray-400 hover:text-orange-400 transition">Home</button></li>
-                <li><button onClick={() => setActiveTab('find')} className="text-gray-400 hover:text-orange-400 transition">Find Programs</button></li>
-                <li><button onClick={() => setActiveTab('vision')} className="text-gray-400 hover:text-orange-400 transition">Our Vision</button></li>
-                <li><button onClick={() => setActiveTab('support')} className="text-gray-400 hover:text-orange-400 transition">Support</button></li>
+              <h4 className="font-bold text-sm mb-4 uppercase tracking-wider text-white">Explore</h4>
+              <ul className="space-y-2.5 text-sm">
+                <li><button onClick={() => setActiveTab('home')} className="text-gray-300 hover:text-orange-400 transition">Home</button></li>
+                <li><button onClick={() => setActiveTab('find')} className="text-gray-300 hover:text-orange-400 transition">Find Programs</button></li>
+                <li><button onClick={() => setActiveTab('vision')} className="text-gray-300 hover:text-orange-400 transition">Our Vision</button></li>
+                <li><button onClick={() => setActiveTab('support')} className="text-gray-300 hover:text-orange-400 transition">Support</button></li>
               </ul>
             </div>
             <div>
-              <h4 className="font-bold text-sm mb-3 uppercase tracking-wide">Contact</h4>
-              <div className="space-y-2 text-sm">
-                <a href="tel:1-800-HOOPS-88" className="flex items-center gap-2 text-gray-400 hover:text-orange-400 transition"><Phone className="w-4 h-4" /> 1-800-HOOPS-88</a>
-                <a href="mailto:support@findthehoop.com" className="flex items-center gap-2 text-gray-400 hover:text-orange-400 transition"><Mail className="w-4 h-4" /> support@findthehoop.com</a>
+              <h4 className="font-bold text-sm mb-4 uppercase tracking-wider text-white">Contact</h4>
+              <div className="space-y-3 text-sm">
+                <a href="tel:1-800-HOOPS-88" className="flex items-center gap-2 text-gray-300 hover:text-orange-400 transition"><Phone className="w-4 h-4" /> 1-800-HOOPS-88</a>
+                <a href="mailto:support@findthehoop.com" className="flex items-center gap-2 text-gray-300 hover:text-orange-400 transition"><Mail className="w-4 h-4" /> support@findthehoop.com</a>
               </div>
             </div>
           </div>
-          <div className="border-t border-white/10 pt-6 text-center text-gray-500 text-sm">
+          <div className="border-t border-white/10 pt-6 text-center text-gray-400 text-sm">
             <p>© 2026 FindTheHoop. All rights reserved.</p>
           </div>
         </div>
@@ -555,39 +555,113 @@ export default function App() {
 }
 
 /* ============================== HOME ============================== */
-function Home({ setActiveTab, searchQuery, setSearchQuery, selectedCategory, setSelectedCategory, programs, onSelect, savedIds, toggleSaved }: { setActiveTab: (t: Tab) => void; searchQuery: string; setSearchQuery: (s: string) => void; selectedCategory: 'camps' | 'tournament' | 'team'; setSelectedCategory: (c: 'camps' | 'tournament' | 'team') => void; programs: Opportunity[]; onSelect: (p: Opportunity) => void; savedIds: number[]; toggleSaved: (id: number) => void }) {
+function Home({ setActiveTab, searchQuery, setSearchQuery, selectedCategory, setSelectedCategory, programs, onSelect, savedIds, toggleSaved, selectedState, setSelectedState, selectedAge, setSelectedAge, selectedDate, setSelectedDate }: { setActiveTab: (t: Tab) => void; searchQuery: string; setSearchQuery: (s: string) => void; selectedCategory: 'camps' | 'tournament' | 'team'; setSelectedCategory: (c: 'camps' | 'tournament' | 'team') => void; programs: Opportunity[]; onSelect: (p: Opportunity) => void; savedIds: number[]; toggleSaved: (id: number) => void; selectedState: string; setSelectedState: (v: string) => void; selectedAge: string; setSelectedAge: (v: string) => void; selectedDate: string; setSelectedDate: (v: string) => void }) {
+  const ageOptions = ['all', '6-8', '8-10', '10-12', '12-14', '14-16', '16-18'];
+  const dateOptions = [{ id: 'all', label: 'Any Month' }, { id: 'june', label: 'June' }, { id: 'july', label: 'July' }, { id: 'august', label: 'August' }];
+  const stateOptions = [{ id: 'all', label: 'Any State' }, ...US_STATES.map(s => ({ id: s.code, label: s.name }))];
+
   return (
     <>
       <div className="relative bg-[#2a0a14] text-white overflow-hidden">
         <div className="absolute inset-0">
-          <ImgWithFallback src={HERO_IMAGE} alt="" className="w-full h-full object-cover opacity-25" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#2a0a14] via-[#2a0a14]/95 to-[#2a0a14]/40"></div>
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_85%_50%,rgba(255,107,26,0.18),transparent_60%)]"></div>
+          <ImgWithFallback src={HERO_IMAGE} alt="" className="w-full h-full object-cover opacity-30" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#2a0a14]/80 via-[#2a0a14]/70 to-[#2a0a14]"></div>
+          <div className="absolute inset-0 bg-gradient-to-r from-[#2a0a14] via-transparent to-[#2a0a14]/60"></div>
         </div>
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-32">
-          <div className="max-w-3xl">
-            <div className="mb-8 flex justify-start">
-              <div className="scale-150 origin-left sm:scale-[2] sm:ml-2">
-                <Logo size={64} />
+        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 pb-12 sm:pb-16">
+          {/* Logo + eyebrow */}
+          <div className="flex flex-col items-center text-center mb-8">
+            <div className="mb-6">
+              <Logo size={72} />
+            </div>
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-orange-500/20 text-orange-300 text-xs font-bold uppercase tracking-widest rounded-full border border-orange-500/30 mb-5"><Sparkles className="w-3.5 h-3.5" /> The #1 Basketball Program Finder</div>
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black leading-[1.05] mb-4 tracking-tight">Find Your Next<br/><span className="text-orange-500">Basketball Program.</span></h1>
+            <p className="text-base sm:text-lg text-gray-300 max-w-xl leading-relaxed">Vetted camps, tournaments &amp; teams across all 50 states — for players, coaches, and directors.</p>
+          </div>
+
+          {/* ── DOMINANT SEARCH BLOCK ── */}
+          <div className="bg-white rounded-2xl shadow-2xl shadow-black/40 overflow-hidden">
+            {/* Keyword row */}
+            <div className="flex items-center gap-0 border-b border-gray-100">
+              <div className="flex-1 flex items-center gap-3 px-5 py-4">
+                <Search className="w-5 h-5 text-orange-500 flex-shrink-0" />
+                <input
+                  type="text"
+                  placeholder="Search by camp name, city, or keyword…"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') setActiveTab('find'); }}
+                  className="flex-1 text-gray-900 placeholder-gray-400 text-base bg-transparent focus:outline-none"
+                />
+                {searchQuery && <button onClick={() => setSearchQuery('')} className="text-gray-400 hover:text-gray-600"><X className="w-4 h-4" /></button>}
+              </div>
+              <button
+                onClick={() => setActiveTab('find')}
+                className="hidden sm:flex items-center gap-2 px-8 py-4 bg-orange-500 hover:bg-orange-600 text-white font-black uppercase tracking-wide text-sm transition m-1.5 rounded-xl shadow-lg shadow-orange-500/30 whitespace-nowrap"
+              >
+                <Search className="w-4 h-4" /> Search
+              </button>
+            </div>
+            {/* Filter row */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-0 divide-x divide-y sm:divide-y-0 divide-gray-100">
+              {/* Type */}
+              <div className="px-4 py-3">
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Type</p>
+                <select
+                  value={selectedCategory}
+                  onChange={(e) => setSelectedCategory(e.target.value as 'camps' | 'tournament' | 'team')}
+                  className="w-full text-sm font-bold text-gray-800 bg-transparent focus:outline-none cursor-pointer appearance-none"
+                >
+                  <option value="camps">Camps</option>
+                  <option value="tournament">Tournaments</option>
+                  <option value="team">Teams</option>
+                </select>
+              </div>
+              {/* State */}
+              <div className="px-4 py-3">
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Location</p>
+                <select
+                  value={selectedState}
+                  onChange={(e) => setSelectedState(e.target.value)}
+                  className="w-full text-sm font-bold text-gray-800 bg-transparent focus:outline-none cursor-pointer appearance-none"
+                >
+                  {stateOptions.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+                </select>
+              </div>
+              {/* Age */}
+              <div className="px-4 py-3">
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Age Group</p>
+                <select
+                  value={selectedAge}
+                  onChange={(e) => setSelectedAge(e.target.value)}
+                  className="w-full text-sm font-bold text-gray-800 bg-transparent focus:outline-none cursor-pointer appearance-none"
+                >
+                  {ageOptions.map(a => <option key={a} value={a}>{a === 'all' ? 'All Ages' : `${a} yrs`}</option>)}
+                </select>
+              </div>
+              {/* Date */}
+              <div className="px-4 py-3">
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">When</p>
+                <select
+                  value={selectedDate}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                  className="w-full text-sm font-bold text-gray-800 bg-transparent focus:outline-none cursor-pointer appearance-none"
+                >
+                  {dateOptions.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+                </select>
               </div>
             </div>
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-orange-500/15 text-orange-300 text-xs font-bold uppercase tracking-widest rounded-full border border-orange-500/30 mb-6"><Sparkles className="w-3.5 h-3.5" /> Attack The Summer</div>
-            <h1 className="text-4xl sm:text-5xl lg:text-7xl font-black leading-[1.05] mb-6 tracking-tight">Your Game.<br/>Your Summer.<br/><span className="text-orange-500">Your Court.</span></h1>
-            <p className="text-lg sm:text-xl text-gray-300 mb-8 leading-relaxed max-w-2xl">Discover summer camps, tournaments, and teams across all 50 states. For players chasing exposure, coaches building rosters, and directors filling their gyms.</p>
-
-            <div className="flex gap-2 mb-10 max-w-xl">
-              <div className="flex-1 relative">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input type="text" placeholder="Search camps, tournaments, teams..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full pl-12 pr-4 py-4 bg-white text-gray-900 placeholder-gray-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 transition" />
-              </div>
-              <button onClick={() => setActiveTab('find')} className="px-6 sm:px-8 py-4 bg-orange-500 hover:bg-orange-600 text-white font-bold uppercase tracking-wide rounded-xl transition shadow-lg shadow-orange-500/30">Search</button>
+            {/* Mobile search button */}
+            <div className="sm:hidden border-t border-gray-100 p-3">
+              <button onClick={() => setActiveTab('find')} className="w-full py-3.5 bg-orange-500 hover:bg-orange-600 text-white font-black uppercase tracking-wide text-sm rounded-xl transition">Search Programs</button>
             </div>
+          </div>
 
-            <div className="grid grid-cols-3 gap-6 max-w-xl">
-              <Stat value="3,200+" label="Programs" />
-              <Stat value="50" label="States" />
-              <Stat value="20K+" label="Athletes" />
-            </div>
+          {/* Stats */}
+          <div className="grid grid-cols-3 gap-6 mt-10 max-w-md mx-auto">
+            <Stat value="3,200+" label="Programs" />
+            <Stat value="50" label="States" />
+            <Stat value="20K+" label="Athletes" />
           </div>
         </div>
       </div>
@@ -618,23 +692,66 @@ function Home({ setActiveTab, searchQuery, setSearchQuery, selectedCategory, set
 
       <div className="bg-white py-16 border-y border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl sm:text-4xl font-black text-center mb-3 tracking-tight">Why FindTheHoop</h2>
-          <p className="text-center text-gray-600 mb-12 max-w-2xl mx-auto">Built for everyone in the summer basketball ecosystem.</p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <FeatureCard icon={<Trophy className="w-7 h-7 text-white" />} title="Elite Programs" body="From neighborhood camps to nationally ranked AAU teams. Train with NBA-level coaching." />
-            <FeatureCard icon={<MapPin className="w-7 h-7 text-white" />} title="All 50 States" body="Local options in your area or travel programs anywhere across the country." />
-            <FeatureCard icon={<Users className="w-7 h-7 text-white" />} title="Real Connections" body="Real reviews from players, parents, and coaches. Real conversations, real opportunities." />
+          <div className="text-center mb-12">
+            <h2 className="text-3xl sm:text-4xl font-black mb-3 tracking-tight">Why Coaches &amp; Families Choose FindTheHoop</h2>
+            <p className="text-gray-500 max-w-xl mx-auto">We're not just a list of links. Here's what sets us apart.</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <FeatureCard
+              icon={<Trophy className="w-7 h-7 text-white" />}
+              title="Vetted by Former College Coaches"
+              body="Every listed program is reviewed by coaches who've recruited at the D1, D2, and D3 level — not scraped from the internet. If it's on FindTheHoop, it's legit."
+            />
+            <FeatureCard
+              icon={<Bell className="w-7 h-7 text-white" />}
+              title="Live Roster Availability"
+              body="See open spots updated weekly. No more calling six camps to find out who still has space — availability is shown right on the listing."
+            />
+            <FeatureCard
+              icon={<MessageCircle className="w-7 h-7 text-white" />}
+              title="Message Directors Directly"
+              body="Skip the generic contact form. Send a message, get a real reply from the person actually running the camp — before you commit a dollar."
+            />
+          </div>
+          <div className="mt-10 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {[
+              { stat: '94%', detail: 'of listed programs respond to inquiries within 48 hours' },
+              { stat: '4.7★', detail: 'average program rating across 20,000+ verified parent reviews' },
+              { stat: 'Free', detail: 'to search, save, and contact programs — always' },
+            ].map(({ stat, detail }) => (
+              <div key={stat} className="flex items-start gap-4 p-5 bg-orange-50 border border-orange-100 rounded-2xl">
+                <span className="text-2xl font-black text-orange-500 flex-shrink-0">{stat}</span>
+                <p className="text-sm text-gray-700 leading-snug">{detail}</p>
+              </div>
+            ))}
           </div>
         </div>
       </div>
 
+      {/* ── EMAIL CAPTURE / LIST YOUR PROGRAM ── */}
       <div className="bg-gradient-to-br from-[#2a0a14] via-[#4a1825] to-[#2a0a14] py-16 relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_50%,rgba(255,107,26,0.15),transparent_50%)]"></div>
-        <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <p className="text-orange-400 font-bold uppercase tracking-[0.3em] text-xs mb-3">Our Motto</p>
-          <h2 className="text-3xl sm:text-5xl font-black text-white mb-4 tracking-tight">Attack The Summer.</h2>
-          <p className="text-lg text-gray-300 mb-8 max-w-2xl mx-auto">Every player deserves the chance to play the game they love. Every coach deserves a roster. Every director deserves a full gym. Let's build it together.</p>
-          <button onClick={() => setActiveTab('vision')} className="inline-flex items-center gap-2 px-8 py-4 bg-orange-500 hover:bg-orange-600 text-white font-bold uppercase tracking-wide rounded-xl transition shadow-lg shadow-orange-500/30">Our Vision <ChevronRight className="w-5 h-5" /></button>
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_50%,rgba(255,107,26,0.12),transparent_50%)]"></div>
+        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
+            {/* Email capture */}
+            <div>
+              <p className="text-orange-400 font-bold uppercase tracking-[0.2em] text-xs mb-3 flex items-center gap-2"><Bell className="w-3.5 h-3.5" /> Camp Alerts</p>
+              <h2 className="text-3xl sm:text-4xl font-black text-white mb-3 tracking-tight">Get notified when spots open.</h2>
+              <p className="text-gray-300 mb-6 leading-relaxed">Tell us your state and age group once — we'll email you when new programs register or a waitlist opens up. No spam, unsubscribe any time.</p>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <input type="email" placeholder="your@email.com" className="flex-1 px-4 py-3.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-gray-400 focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-400/20 transition" />
+                <button className="px-6 py-3.5 bg-orange-500 hover:bg-orange-600 text-white font-black uppercase tracking-wide rounded-xl transition shadow-lg shadow-orange-500/30 whitespace-nowrap">Get Alerts</button>
+              </div>
+              <p className="text-gray-500 text-xs mt-3">Joined by 12,000+ parents and players already.</p>
+            </div>
+            {/* List your program */}
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-8">
+              <div className="w-12 h-12 bg-orange-500 rounded-xl flex items-center justify-center mb-4 shadow-lg shadow-orange-500/30"><Briefcase className="w-6 h-6 text-white" /></div>
+              <h3 className="text-2xl font-black text-white mb-2 tracking-tight">Run a Program?</h3>
+              <p className="text-gray-300 text-sm mb-5 leading-relaxed">List your camp, tournament, or team for free. Reach thousands of families actively searching right now — and manage inquiries in one place.</p>
+              <button onClick={() => setActiveTab('register')} className="inline-flex items-center gap-2 px-6 py-3.5 bg-white text-[#2a0a14] font-black uppercase tracking-wide rounded-xl hover:bg-orange-50 transition text-sm">List Your Program <ChevronRight className="w-4 h-4" /></button>
+            </div>
+          </div>
         </div>
       </div>
     </>
@@ -1494,10 +1611,16 @@ function NavLink({ active, onClick, children }: { active: boolean; onClick: () =
   return <button onClick={onClick} className={`px-3 py-2 text-sm font-bold uppercase tracking-wide transition rounded-lg ${active ? 'text-orange-400' : 'text-gray-300 hover:text-white hover:bg-white/5'}`}>{children}</button>;
 }
 function Stat({ value, label }: { value: string; label: string }) {
-  return <div><p className="text-3xl sm:text-4xl font-black text-orange-500">{value}</p><p className="text-xs sm:text-sm text-gray-400 mt-1 uppercase tracking-wide">{label}</p></div>;
+  return <div className="text-center"><p className="text-3xl sm:text-4xl font-black text-orange-500">{value}</p><p className="text-xs sm:text-sm text-gray-300 mt-1 uppercase tracking-wide font-bold">{label}</p></div>;
 }
 function FeatureCard({ icon, title, body }: { icon: React.ReactNode; title: string; body: string }) {
-  return <div className="text-center p-6"><div className="w-14 h-14 bg-orange-500 rounded-xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-orange-500/30">{icon}</div><h3 className="text-xl font-black mb-3 tracking-tight">{title}</h3><p className="text-gray-600">{body}</p></div>;
+  return (
+    <div className="p-6 bg-gray-50 border border-gray-100 rounded-2xl hover:border-orange-200 hover:bg-orange-50/40 transition-colors">
+      <div className="w-12 h-12 bg-orange-500 rounded-xl flex items-center justify-center mb-4 shadow-lg shadow-orange-500/30">{icon}</div>
+      <h3 className="text-lg font-black mb-2 tracking-tight text-gray-900">{title}</h3>
+      <p className="text-gray-600 text-sm leading-relaxed">{body}</p>
+    </div>
+  );
 }
 function Card({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return <div className="bg-white border border-gray-200 rounded-2xl p-6"><div className="flex items-center justify-between mb-5"><h2 className="text-xl font-black tracking-tight">{title}</h2>{action}</div>{children}</div>;
@@ -1535,26 +1658,58 @@ function Stat2({ label, value, highlight }: { label: string; value: string; high
 
 function ProgramCard({ program, onClick, isSaved, onToggleSave, compact }: { program: Opportunity; onClick: () => void; isSaved: boolean; onToggleSave: () => void; compact?: boolean }) {
   return (
-    <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden hover:shadow-xl hover:-translate-y-0.5 transition-all cursor-pointer group" onClick={onClick}>
-      <div className={`relative ${compact ? 'h-32' : 'h-44'} overflow-hidden`}>
+    <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-200 cursor-pointer group flex flex-col" onClick={onClick}>
+      {/* ── Image ── */}
+      <div className={`relative ${compact ? 'h-36' : 'h-52'} overflow-hidden flex-shrink-0`}>
         <ImgWithFallback src={program.image || BBALL_IMAGES[program.id % BBALL_IMAGES.length]} alt={program.name} className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
-        <div className="absolute top-3 left-3"><span className="inline-block px-2 py-1 bg-orange-500 text-white text-[10px] font-bold uppercase tracking-wide rounded">{program.level}</span></div>
-        <div className="absolute top-3 right-3 flex gap-1">
-          <button onClick={(e) => { e.stopPropagation(); onToggleSave(); }} className="p-1.5 bg-white/95 hover:bg-white rounded-lg shadow" aria-label={isSaved ? 'Unsave' : 'Save'}><Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-orange-500 text-orange-500' : 'text-gray-700'}`} /></button>
-          {program.rating > 0 && <div className="bg-white/95 px-2 py-1 rounded flex items-center gap-1"><Star className="w-3 h-3 fill-orange-500 text-orange-500" /><span className="text-xs font-bold">{program.rating.toFixed(1)}</span></div>}
+        {/* Gradient scrim so text over image is legible */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+        {/* Level badge */}
+        <div className="absolute top-3 left-3">
+          <span className={`inline-block px-2.5 py-1 text-[10px] font-black uppercase tracking-wider rounded-full ${program.level === 'Elite' ? 'bg-orange-500 text-white' : program.level === 'Advanced' ? 'bg-[#2a0a14] text-white' : 'bg-white/90 text-gray-800'}`}>{program.level}</span>
+        </div>
+        {/* Save + rating */}
+        <div className="absolute top-3 right-3 flex gap-1.5 items-center">
+          {program.rating > 0 && (
+            <div className="bg-white/95 backdrop-blur px-2 py-1 rounded-lg flex items-center gap-1 shadow">
+              <Star className="w-3 h-3 fill-orange-500 text-orange-500" />
+              <span className="text-xs font-black text-gray-800">{program.rating.toFixed(1)}</span>
+            </div>
+          )}
+          <button onClick={(e) => { e.stopPropagation(); onToggleSave(); }} className="p-1.5 bg-white/95 backdrop-blur hover:bg-white rounded-lg shadow" aria-label={isSaved ? 'Unsave' : 'Save'}>
+            <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-orange-500 text-orange-500' : 'text-gray-700'}`} />
+          </button>
         </div>
       </div>
-      <div className="p-5">
-        <h3 className="text-base font-bold mb-1 line-clamp-1">{program.name}</h3>
-        <p className="text-sm text-orange-600 font-semibold mb-3 line-clamp-1">{program.organization}</p>
-        <div className="space-y-1.5 mb-4">
-          <div className="flex items-center gap-2 text-gray-600 text-sm"><MapPin className="w-3.5 h-3.5 text-gray-400" /><span className="truncate">{program.city}, {program.state}</span></div>
-          <div className="flex items-center gap-2 text-gray-600 text-sm"><Calendar className="w-3.5 h-3.5 text-gray-400" /><span>{program.startDate} – {program.endDate}</span></div>
-          <div className="flex items-center gap-2 text-sm"><DollarSign className="w-3.5 h-3.5 text-gray-400" /><span className="font-bold">{program.price}</span></div>
+
+      {/* ── Content ── */}
+      <div className="p-4 flex flex-col flex-1">
+        {/* Title — largest, heaviest */}
+        <h3 className="text-base font-black leading-snug mb-1 line-clamp-2 text-gray-900">{program.name}</h3>
+        {/* Org — smaller, muted */}
+        <p className="text-xs text-gray-400 font-semibold mb-3 line-clamp-1 uppercase tracking-wide">{program.organization}</p>
+
+        {/* Location + dates — paired in one line each */}
+        <div className="space-y-1 mb-3">
+          <div className="flex items-center gap-1.5 text-gray-600 text-sm">
+            <MapPin className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
+            <span className="truncate font-medium">{program.city}, {program.state}</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-gray-600 text-sm">
+            <Calendar className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
+            <span>{program.startDate} – {program.endDate}</span>
+          </div>
         </div>
-        <div className="flex items-center justify-between pt-3 border-t border-gray-100">
-          <div className="flex gap-1 flex-wrap">{program.ageRanges.slice(0, 2).map(age => <span key={age} className="text-[10px] bg-gray-100 text-gray-700 px-2 py-0.5 rounded font-semibold">{age}</span>)}</div>
-          <span className="text-xs text-gray-500">{program.reviews} {program.reviews === 1 ? 'review' : 'reviews'}</span>
+
+        {/* Price — highlighted, pushed to bottom */}
+        <div className="mt-auto">
+          <div className="flex items-center justify-between pt-3 border-t border-gray-100">
+            <span className="text-lg font-black text-orange-600">{program.price}</span>
+            <div className="flex items-center gap-2">
+              <div className="flex gap-1 flex-wrap justify-end">{program.ageRanges.slice(0, 2).map(age => <span key={age} className="text-[10px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full font-bold">{age}</span>)}</div>
+              {program.reviews > 0 && <span className="text-[10px] text-gray-400 whitespace-nowrap">{program.reviews} reviews</span>}
+            </div>
+          </div>
         </div>
       </div>
     </div>
